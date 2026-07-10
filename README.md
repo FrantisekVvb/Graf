@@ -1,15 +1,20 @@
 # Graf
 
-Interaktivní nástroj pro tvorbu vlastních grafů — zjednodušená verze režimu „Vlastní graf“ z projektu [Graf pohybu](../fyzikalnisimulace/graf-pohybu/).
+Interaktivní nástroj pro tvorbu vlastních grafů.
+
+## Spuštění online
+
+**[Otevřít aplikaci →](https://frantisekvvb.github.io/Graf/)**
 
 ## Funkce
 
-- Kliknutím přidáš body grafu, tažením je posuneš, dvojklikem smažeš
+- Kliknutím přidáš body grafu ve tvaru křížku, tažením je posuneš, dvojklikem smažeš
 - Vlastní názvy os, jednotky a velikost dílku mřížky
+- Proložení bodů hladkou křivkou
 - Uložení grafu jako PNG
 - Reset bodů
 
-## Spuštění
+## Lokální spuštění
 
 ```bash
 node dev-server.js
