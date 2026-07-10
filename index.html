@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <title>Graf</title>
+  <style>
+    @font-face {
+      font-family: "Fenomen Sans";
+      src: url("https://jjpiguuubvmiobmixwgh.supabase.co/storage/v1/object/public/Admin%20math/Fenomen%20Sans%20Book.otf")
+        format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --axis: #1e6bb8;
+      --grid: rgba(30, 107, 184, 0.22);
+      --bg: #f4f7fb;
+      --panel: #fff;
+      --panel-bg: #ffffff;
+      --accent: #3d5a9a;
+      --accent-hover: #334b81;
+      --text: #171923;
+      --muted: #6b7280;
+      --border: #e8eaef;
+      --focus: #3d5a9a;
+      --area-muted: #eceff5;
+      --readout-bg: #f4f5f8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: "Fenomen Sans", ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button,
+    input,
+    label {
+      font-family: inherit;
+    }
+
+    .app {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      align-content: stretch;
+      gap: clamp(10px, 1.8vw, 20px);
+      width: 100%;
+      margin: 0 auto;
+      padding: clamp(8px, 1.2vw, 14px);
+      min-height: 100dvh;
+      box-sizing: border-box;
+    }
+
+    .viz-column {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.5vh, 16px);
+    }
+
+    .chart-wrap {
+      flex: 1 1 0;
+      min-height: min(240px, 42vh);
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: clamp(12px, 1.4vw, 18px) clamp(12px, 1.4vw, 18px) 8px;
+      border: 1px solid var(--border);
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      max-height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .chart-svg text {
+      -webkit-user-select: none;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .setup-panel {
+      flex: 0 0 min(320px, 100%);
+      align-self: stretch;
+      overflow: auto;
+      padding: 18px;
+      border-radius: 22px;
+      scrollbar-gutter: stable;
+      color-scheme: light;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      color: var(--text);
+    }
+
+    .panel-title {
+      margin: 0 0 6px;
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .controls {
+      display: grid;
+      gap: 20px;
+    }
+
+    .row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .row-label {
+      font-weight: 650;
+      font-size: 0.8125rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .actions-row button {
+      flex: 1 1 auto;
+      min-width: min(100%, 7rem);
+    }
+
+    button {
+      font: inherit;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button.secondary {
+      background: var(--panel-bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--readout-bg);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.fit-curve-active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.fit-curve-active:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .fit-curve-hint {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .custom-axis-settings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 699.98px) {
+      .custom-axis-settings {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .custom-axis-block {
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--readout-bg);
+      display: grid;
+      gap: 8px;
+    }
+
+    .custom-axis-block legend {
+      font-size: 0.8125rem;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .custom-axis-inline-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media (max-width: 479.98px) {
+      .custom-axis-inline-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .custom-field {
+      display: grid;
+      gap: 4px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .custom-field > input,
+    .custom-step-input input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .custom-step-input {
+      position: relative;
+      display: block;
+    }
+
+    .custom-step-input input {
+      padding-right: 2.1rem;
+    }
+
+    .custom-step-spin {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      bottom: 1px;
+      width: 1.65rem;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-radius: 0 7px 7px 0;
+      overflow: hidden;
+    }
+
+    .custom-step-btn {
+      flex: 1 1 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: var(--readout-bg);
+      color: var(--muted);
+      padding: 0;
+      font-size: 0.62rem;
+      line-height: 1;
+      cursor: pointer;
+      min-height: 0;
+    }
+
+    .custom-step-btn:hover {
+      background: var(--area-muted);
+      color: var(--text);
+    }
+
+    .custom-step-btn:active {
+      background: var(--border);
+    }
+
+    .custom-step-btn + .custom-step-btn {
+      border-top: 1px solid var(--border);
+    }
+
+    .custom-field > input:focus,
+    .custom-step-input input:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
+
+    @media (max-width: 899.98px) {
+      .app {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+        padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+        padding-top: max(8px, env(safe-area-inset-top, 0px));
+        gap: 12px;
+      }
+
+      .viz-column {
+        order: 1;
+        flex: 1 1 auto;
+        min-height: min(52vh, 560px);
+        width: 100%;
+      }
+
+      .setup-panel {
+        order: 2;
+        flex: 0 1 auto;
+        width: 100%;
+        max-height: min(46vh, 520px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        border-radius: 18px;
+        padding: 14px 16px;
+      }
+
+      .chart-wrap {
+        flex: 1 1 55%;
+        min-height: 200px;
+      }
+    }
+
+    .help-dialog {
+      max-width: min(520px, calc(100vw - 48px));
+      padding: 0;
+      border: 1px solid #dde3ec;
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
+    }
+
+    .help-dialog::backdrop {
+      background: rgba(26, 26, 26, 0.35);
+    }
+
+    .help-dialog-inner {
+      padding: 20px 22px 22px;
+    }
+
+    .help-dialog-inner h2 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .help-dialog-inner p {
+      margin: 0 0 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .help-dialog-inner > button {
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="setup-panel" aria-label="Nastavení">
+      <div class="controls">
+        <h1 class="panel-title">Graf</h1>
+
+        <div class="row">
+          <span class="row-label">Akce</span>
+          <div class="actions-row" aria-label="Akce">
+            <button type="button" id="btnSave">Uložit</button>
+            <button type="button" id="btnFitCurve" class="secondary" aria-pressed="false">Proložit křivkou</button>
+            <button type="button" id="btnReset" class="secondary">Reset</button>
+            <button type="button" id="btnHelp" class="secondary">Nápověda</button>
+          </div>
+          <p id="fitCurveHint" class="fit-curve-hint" hidden>
+            Pro proložení křivkou vlož alespoň 2 body.
+          </p>
+        </div>
+
+        <div class="row" aria-label="Nastavení os">
+          <span class="row-label">Osy</span>
+          <div class="custom-axis-settings">
+            <fieldset class="custom-axis-block">
+              <legend>Osa X</legend>
+              <label class="custom-field">
+                Název
+                <input type="text" id="customXName" value="Čas" maxlength="40" />
+              </label>
+              <div class="custom-axis-inline-row">
+                <label class="custom-field">
+                  Jednotka
+                  <input type="text" id="customXUnit" value="s" maxlength="16" />
+                </label>
+                <label class="custom-field">
+                  Velikost dílku
+                  <div class="custom-step-input">
+                    <input type="text" id="customXStep" value="1" inputmode="decimal" autocomplete="off" />
+                    <span class="custom-step-spin">
+                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose X">▲</button>
+                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose X">▼</button>
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset class="custom-axis-block">
+              <legend>Osa Y</legend>
+              <label class="custom-field">
+                Název
+                <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
+              </label>
+              <div class="custom-axis-inline-row">
+                <label class="custom-field">
+                  Jednotka
+                  <input type="text" id="customYUnit" value="" maxlength="16" placeholder="např. m, kg, °C" />
+                </label>
+                <label class="custom-field">
+                  Velikost dílku
+                  <div class="custom-step-input">
+                    <input type="text" id="customYStep" value="1" inputmode="decimal" autocomplete="off" />
+                    <span class="custom-step-spin">
+                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose Y">▲</button>
+                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose Y">▼</button>
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="viz-column" aria-label="Graf">
+      <div class="chart-wrap">
+        <svg id="chart" class="chart-svg" viewBox="0 0 648 340" aria-label="Vlastní graf"></svg>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpDialogTitle">
+    <div class="help-dialog-inner">
+      <h2 id="helpDialogTitle">Tvorba grafu</h2>
+      <p>
+        Kliknutím přidej bod grafu ve tvaru křížku. Body je možné posunovat. Dvojklikem bod zrušíš.
+        Tlačítkem „Proložit křivkou“ odhadneš hladký průběh podle vložených bodů (seřazených podle osy X).
+        U čar mřížky se bod jemně přitahuje; dál od nich lze zadat hodnotu i mezi dílky.
+        Názvy os, jednotky a velikost dílku nastavíš v panelu vlevo.
+      </p>
+      <button type="button" id="helpDialogClose" class="secondary">Zavřít</button>
+    </div>
+  </dialog>
+
+  <script>
+(function () {
+  const T_MAX = 12;
+  const S_MAX = 8;
+  const TIME_AXIS_STEP = 1;
+  const CHART_GRID_SNAP_PX = 7;
+
+  const chartEl = document.getElementById("chart");
+  const customXName = document.getElementById("customXName");
+  const customXUnit = document.getElementById("customXUnit");
+  const customXStep = document.getElementById("customXStep");
+  const customYName = document.getElementById("customYName");
+  const customYUnit = document.getElementById("customYUnit");
+  const customYStep = document.getElementById("customYStep");
+  const btnSave = document.getElementById("btnSave");
+  const btnFitCurve = document.getElementById("btnFitCurve");
+  const fitCurveHint = document.getElementById("fitCurveHint");
+  const btnReset = document.getElementById("btnReset");
+  const btnHelp = document.getElementById("btnHelp");
+  const helpDialog = document.getElementById("helpDialog");
+  const helpDialogClose = document.getElementById("helpDialogClose");
+
+  const ml = 78;
+  const mr = 28;
+  const mt = 28;
+  const mb = 44;
+  const W = 648;
+  const H = 340;
+  const pw = W - ml - mr;
+  const ph = H - mt - mb;
+
+  /** @type {{ t: number, s: number }[]} */
+  let points = [];
+  let showFittedCurve = false;
+
+  /** @type {{ xName: string, xUnit: string, xStep: number, yName: string, yUnit: string, yStep: number }} */
+  const customAxis = {
+    xName: "Čas",
+    xUnit: "s",
+    xStep: 1,
+    yName: "Osa Y",
+    yUnit: "",
+    yStep: 1,
+  };
+
+  const CUSTOM_STEP_SPIN_DELTA = 0.1;
+  const CUSTOM_STEP_MIN = 0.1;
+
+  const CROSS_HALF = 7;
+
+  let chartClickPreviewGroup = null;
+  let dragIdx = -1;
+  let dragMoved = false;
+
+  function createCrossMarker(cx, cy, options) {
+    options = options || {};
+    const NS = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "chart-cross-marker");
+    g.setAttribute("transform", "translate(" + cx + "," + cy + ")");
+
+    const hit = document.createElementNS(NS, "circle");
+    hit.setAttribute("r", String(CROSS_HALF + 3));
+    hit.setAttribute("fill", "transparent");
+    hit.setAttribute("stroke", "none");
+    hit.setAttribute("pointer-events", "all");
+    g.appendChild(hit);
+
+    const stroke = options.stroke || "#1e6bb8";
+    const strokeWidth = options.strokeWidth || "2";
+    const dash = options.dash || "";
+
+    function addLine(x1, y1, x2, y2) {
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", String(x1));
+      line.setAttribute("y1", String(y1));
+      line.setAttribute("x2", String(x2));
+      line.setAttribute("y2", String(y2));
+      line.setAttribute("stroke", stroke);
+      line.setAttribute("stroke-width", strokeWidth);
+      line.setAttribute("stroke-linecap", "round");
+      if (dash) line.setAttribute("stroke-dasharray", dash);
+      g.appendChild(line);
+    }
+
+    addLine(-CROSS_HALF, 0, CROSS_HALF, 0);
+    addLine(0, -CROSS_HALF, 0, CROSS_HALF);
+
+    g.querySelectorAll("line").forEach(function (line) {
+      line.setAttribute("pointer-events", "none");
+    });
+
+    return g;
+  }
+
+  function setCrossMarkerPosition(marker, cx, cy) {
+    marker.setAttribute("transform", "translate(" + cx + "," + cy + ")");
+  }
+
+  function tToX(t) {
+    return ml + (t / T_MAX) * pw;
+  }
+
+  function sToY(s) {
+    return mt + ph - (s / S_MAX) * ph;
+  }
+
+  function xToT(x) {
+    const t = ((x - ml) / pw) * T_MAX;
+    return Math.min(T_MAX, Math.max(0, t));
+  }
+
+  function yToS(y) {
+    const s = ((mt + ph - y) / ph) * S_MAX;
+    return Math.min(S_MAX, Math.max(0, s));
+  }
+
+  function snapChartXToTimeGrid(x) {
+    const xP = Math.min(ml + pw, Math.max(ml, x));
+    const tRaw = xToT(xP);
+    const tGrid = Math.round(tRaw / TIME_AXIS_STEP) * TIME_AXIS_STEP;
+    const tSn = Math.min(T_MAX, Math.max(0, tGrid));
+    const xGrid = tToX(tSn);
+    if (Math.abs(xGrid - xP) <= CHART_GRID_SNAP_PX) return xGrid;
+    return xP;
+  }
+
+  function snapChartYToValueGrid(y) {
+    const yP = Math.min(mt + ph, Math.max(mt, y));
+    const sRaw = yToS(yP);
+    const sSn = Math.min(S_MAX, Math.max(0, Math.round(sRaw)));
+    const yGrid = sToY(sSn);
+    if (Math.abs(yGrid - yP) <= CHART_GRID_SNAP_PX) return yGrid;
+    return yP;
+  }
+
+  function snapChartXYToGrid(x, y) {
+    return { x: snapChartXToTimeGrid(x), y: snapChartYToValueGrid(y) };
+  }
+
+  function parseDecimalCs(raw) {
+    const normalized = String(raw ?? "")
+      .trim()
+      .replace(/\s/g, "")
+      .replace(",", ".");
+    if (normalized === "" || normalized === "." || normalized === "-") return NaN;
+    const n = Number(normalized);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function customAxisStepPositive(raw, fallback) {
+    const n = parseDecimalCs(raw);
+    if (!Number.isFinite(n) || n <= 0) return fallback;
+    return n;
+  }
+
+  function formatDecimalCs(value) {
+    const rounded = Math.abs(value - Math.round(value)) < 1e-6 ? Math.round(value) : value;
+    if (typeof rounded === "number" && Number.isInteger(rounded)) {
+      return String(rounded);
+    }
+    const num = String(Number(rounded.toFixed(2))).replace(/\.?0+$/, "");
+    return num.replace(".", ",");
+  }
+
+  function formatAxisTickValue(value, unit) {
+    const num = formatDecimalCs(value);
+    return unit ? num + " " + unit : num;
+  }
+
+  function syncCustomAxisFromInputs(options) {
+    const formatInputs = !options || options.formatInputs !== false;
+    customAxis.xName = (customXName.value || "Osa X").trim() || "Osa X";
+    customAxis.xUnit = (customXUnit.value || "").trim();
+    customAxis.xStep = customAxisStepPositive(customXStep.value, customAxis.xStep);
+    customAxis.yName = (customYName.value || "Osa Y").trim() || "Osa Y";
+    customAxis.yUnit = (customYUnit.value || "").trim();
+    customAxis.yStep = customAxisStepPositive(customYStep.value, customAxis.yStep);
+    if (formatInputs) {
+      customXStep.value = formatDecimalCs(customAxis.xStep);
+      customYStep.value = formatDecimalCs(customAxis.yStep);
+    }
+  }
+
+  function stepCustomAxisInput(input, axisKey, direction) {
+    const current = customAxisStepPositive(input.value, customAxis[axisKey]);
+    const next = Math.max(
+      CUSTOM_STEP_MIN,
+      Number((current + direction * CUSTOM_STEP_SPIN_DELTA).toFixed(4))
+    );
+    customAxis[axisKey] = next;
+    input.value = formatDecimalCs(next);
+    redrawChart();
+  }
+
+  function bindCustomStepSpinner(input, axisKey) {
+    const wrap = input.closest(".custom-step-input");
+    if (!wrap) return;
+    const up = wrap.querySelector(".custom-step-up");
+    const down = wrap.querySelector(".custom-step-down");
+    if (up) {
+      up.addEventListener("click", function () {
+        stepCustomAxisInput(input, axisKey, 1);
+      });
+    }
+    if (down) {
+      down.addEventListener("click", function () {
+        stepCustomAxisInput(input, axisKey, -1);
+      });
+    }
+  }
+
+  function sortPointsArr(arr) {
+    if (!arr.length) return;
+    for (let i = 0; i < arr.length; i++) {
+      arr[i].t = Math.min(T_MAX, Math.max(0, arr[i].t));
+      arr[i].s = Math.min(S_MAX, Math.max(0, arr[i].s));
+    }
+  }
+
+  function wouldRejectNewPoint(targetArr, t, val) {
+    return targetArr.some(function (p) {
+      const dx = (p.t - t) / T_MAX;
+      const dy = (p.s - val) / S_MAX;
+      return dx * dx + dy * dy < 0.02 * 0.02;
+    });
+  }
+
+  function finalCoordsAfterHypotheticalAdd(targetArr, t, val) {
+    return {
+      t: Math.min(T_MAX, Math.max(0, t)),
+      s: Math.min(S_MAX, Math.max(0, val)),
+    };
+  }
+
+  function addPointAtCoords(x, y) {
+    const snapped = snapChartXYToGrid(x, y);
+    const t = xToT(snapped.x);
+    const val = yToS(snapped.y);
+    if (wouldRejectNewPoint(points, t, val)) return false;
+    points.push({ t, s: val });
+    sortPointsArr(points);
+    hideChartClickPreview();
+    redrawChart();
+    return true;
+  }
+
+  function pointsSortedForCurve() {
+    const copy = points.map(function (p) {
+      return { t: p.t, s: p.s };
+    });
+    copy.sort(function (a, b) {
+      return a.t - b.t || a.s - b.s;
+    });
+    const deduped = [];
+    copy.forEach(function (p) {
+      const last = deduped[deduped.length - 1];
+      if (last && Math.abs(last.t - p.t) < 1e-5) {
+        last.s = (last.s + p.s) / 2;
+        return;
+      }
+      deduped.push({ t: p.t, s: p.s });
+    });
+    return deduped;
+  }
+
+  function buildNaturalCubicSpline(xs, ys) {
+    const n = xs.length;
+    if (n < 2) return null;
+    if (n === 2) {
+      const x0 = xs[0];
+      const x1 = xs[1];
+      const y0 = ys[0];
+      const y1 = ys[1];
+      const slope = x1 === x0 ? 0 : (y1 - y0) / (x1 - x0);
+      return {
+        eval: function (x) {
+          return y0 + slope * (x - x0);
+        },
+      };
+    }
+
+    const h = new Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      h[i] = xs[i + 1] - xs[i];
+      if (h[i] <= 0) return null;
+    }
+
+    const alpha = new Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) {
+      alpha[i] =
+        (3 / h[i]) * (ys[i + 1] - ys[i]) -
+        (3 / h[i - 1]) * (ys[i] - ys[i - 1]);
+    }
+
+    const l = new Array(n).fill(1);
+    const mu = new Array(n).fill(0);
+    const z = new Array(n).fill(0);
+
+    for (let i = 1; i < n - 1; i++) {
+      l[i] = 2 * (xs[i + 1] - xs[i - 1]) - h[i - 1] * mu[i - 1];
+      mu[i] = h[i] / l[i];
+      z[i] = (alpha[i] - h[i - 1] * z[i - 1]) / l[i];
+    }
+
+    const c = new Array(n).fill(0);
+    const b = new Array(n - 1);
+    const d = new Array(n - 1);
+
+    for (let j = n - 2; j >= 0; j--) {
+      c[j] = z[j] - mu[j] * c[j + 1];
+      b[j] = (ys[j + 1] - ys[j]) / h[j] - (h[j] * (c[j + 1] + 2 * c[j])) / 3;
+      d[j] = (c[j + 1] - c[j]) / (3 * h[j]);
+    }
+
+    return {
+      xs: xs,
+      ys: ys,
+      b: b,
+      c: c,
+      d: d,
+      eval: function (x) {
+        const xsLocal = this.xs;
+        const ysLocal = this.ys;
+        const nLocal = xsLocal.length;
+        if (x <= xsLocal[0]) {
+          const dx = x - xsLocal[0];
+          return (
+            ysLocal[0] +
+            this.b[0] * dx +
+            this.c[0] * dx * dx +
+            this.d[0] * dx * dx * dx
+          );
+        }
+        if (x >= xsLocal[nLocal - 1]) {
+          const i = nLocal - 2;
+          const dx = x - xsLocal[i];
+          return (
+            ysLocal[i] +
+            this.b[i] * dx +
+            this.c[i] * dx * dx +
+            this.d[i] * dx * dx * dx
+          );
+        }
+        let i = 0;
+        while (i < nLocal - 2 && x > xsLocal[i + 1]) i++;
+        const dx = x - xsLocal[i];
+        return (
+          ysLocal[i] +
+          this.b[i] * dx +
+          this.c[i] * dx * dx +
+          this.d[i] * dx * dx * dx
+        );
+      },
+    };
+  }
+
+  function fittedCurvePathData() {
+    const pts = pointsSortedForCurve();
+    if (pts.length < 2) return "";
+
+    const xs = pts.map(function (p) {
+      return p.t;
+    });
+    const ys = pts.map(function (p) {
+      return p.s;
+    });
+    const spline = buildNaturalCubicSpline(xs, ys);
+    if (!spline) return "";
+
+    const t0 = xs[0];
+    const t1 = xs[xs.length - 1];
+    const steps = Math.max(48, Math.ceil((t1 - t0) * 16));
+    const parts = [];
+
+    for (let i = 0; i <= steps; i++) {
+      const t = t0 + (i / steps) * (t1 - t0);
+      const s = Math.min(S_MAX, Math.max(0, spline.eval(t)));
+      parts.push(tToX(t).toFixed(2) + "," + sToY(s).toFixed(2));
+    }
+
+    return "M " + parts.join(" L ");
+  }
+
+  function drawFittedCurve(svg) {
+    const d = fittedCurvePathData();
+    if (!d) return;
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "fitted-curve");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#111");
+    path.setAttribute("stroke-width", "2.5");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("pointer-events", "none");
+    svg.appendChild(path);
+  }
+
+  function updateFitCurveButton() {
+    const canFit = points.length >= 2;
+    btnFitCurve.disabled = !canFit;
+    fitCurveHint.hidden = canFit;
+    btnFitCurve.setAttribute("aria-pressed", showFittedCurve && canFit ? "true" : "false");
+    btnFitCurve.classList.toggle("fit-curve-active", showFittedCurve && canFit);
+    if (!canFit) showFittedCurve = false;
+  }
+
+  function sanitizeFilenamePart(value) {
+    return (
+      String(value || "graf")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "graf"
+    );
+  }
+
+  function inlineSvgPresentationStyles(sourceEl, cloneEl) {
+    const props = [
+      "fill",
+      "stroke",
+      "stroke-width",
+      "stroke-dasharray",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "opacity",
+      "font-size",
+      "font-family",
+      "font-weight",
+      "text-anchor",
+      "dominant-baseline",
+    ];
+    const cs = getComputedStyle(sourceEl);
+    props.forEach(function (prop) {
+      const val = cs.getPropertyValue(prop);
+      if (val) cloneEl.setAttribute(prop, val);
+    });
+  }
+
+  function saveChartAsImage() {
+    const svg = chartEl;
+    const clone = svg.cloneNode(true);
+    const srcEls = [svg].concat(Array.from(svg.querySelectorAll("*")));
+    const cloneEls = [clone].concat(Array.from(clone.querySelectorAll("*")));
+    for (let i = 0; i < srcEls.length && i < cloneEls.length; i++) {
+      inlineSvgPresentationStyles(srcEls[i], cloneEls[i]);
+    }
+
+    const plotHit = clone.querySelector("#plot-hit-layer");
+    if (plotHit) plotHit.remove();
+    const preview = clone.querySelector(".chart-click-preview");
+    if (preview) preview.remove();
+
+    const NS = "http://www.w3.org/2000/svg";
+    const bg = document.createElementNS(NS, "rect");
+    bg.setAttribute("x", "0");
+    bg.setAttribute("y", "0");
+    bg.setAttribute("width", String(W));
+    bg.setAttribute("height", String(H));
+    bg.setAttribute("fill", "#ffffff");
+    clone.insertBefore(bg, clone.firstChild);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+
+    const svgString = new XMLSerializer().serializeToString(clone);
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    const img = new Image();
+    const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    img.onload = function () {
+      ctx.drawImage(img, 0, 0, W, H);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(function (pngBlob) {
+        if (!pngBlob) return;
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement("a");
+        a.href = pngUrl;
+        a.download =
+          "graf-" +
+          sanitizeFilenamePart(customAxis.xName) +
+          "-" +
+          sanitizeFilenamePart(customAxis.yName) +
+          ".png";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(pngUrl);
+      }, "image/png");
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
+  function buildDefs(svg) {
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    defs.innerHTML =
+      '<marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">' +
+      '<path d="M0,0 L8,4 L0,8 Z" fill="#1e6bb8" /></marker>';
+    svg.appendChild(defs);
+  }
+
+  function drawGrid(svg) {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "grid");
+    g.setAttribute("pointer-events", "none");
+
+    for (let t = 0; t <= T_MAX; t += TIME_AXIS_STEP) {
+      const x = tToX(t);
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", x);
+      line.setAttribute("x2", x);
+      line.setAttribute("y1", mt);
+      line.setAttribute("y2", mt + ph);
+      line.setAttribute("stroke", "var(--grid)");
+      line.setAttribute("stroke-width", "1");
+      line.setAttribute("stroke-dasharray", "3 5");
+      g.appendChild(line);
+    }
+
+    for (let si = 0; si <= S_MAX; si++) {
+      const y = sToY(si);
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", ml);
+      line.setAttribute("x2", ml + pw);
+      line.setAttribute("y1", y);
+      line.setAttribute("y2", y);
+      line.setAttribute("stroke", "var(--grid)");
+      line.setAttribute("stroke-width", "1");
+      line.setAttribute("stroke-dasharray", "3 5");
+      g.appendChild(line);
+    }
+
+    svg.appendChild(g);
+  }
+
+  function drawAxes(svg) {
+    const axisColor = "#1e6bb8";
+    const ax = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    ax.setAttribute("pointer-events", "none");
+
+    const yAxis = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    yAxis.setAttribute("x1", ml);
+    yAxis.setAttribute("y1", mt + ph);
+    yAxis.setAttribute("x2", ml);
+    yAxis.setAttribute("y2", mt - 4);
+    yAxis.setAttribute("stroke", axisColor);
+    yAxis.setAttribute("stroke-width", "2");
+    yAxis.setAttribute("marker-end", "url(#arrowBlue)");
+    ax.appendChild(yAxis);
+
+    const xAxis = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    xAxis.setAttribute("x1", ml);
+    xAxis.setAttribute("y1", mt + ph);
+    xAxis.setAttribute("x2", ml + pw + 6);
+    xAxis.setAttribute("y2", mt + ph);
+    xAxis.setAttribute("stroke", axisColor);
+    xAxis.setAttribute("stroke-width", "2");
+    xAxis.setAttribute("marker-end", "url(#arrowBlue)");
+    ax.appendChild(xAxis);
+
+    const xl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    xl.setAttribute("x", ml + pw / 2);
+    xl.setAttribute("y", H - 6);
+    xl.setAttribute("text-anchor", "middle");
+    xl.setAttribute("fill", axisColor);
+    xl.setAttribute("font-size", "14");
+    xl.textContent = customAxis.xName;
+    ax.appendChild(xl);
+
+    const yAxisLabelCy = (mt - 4 + mt + ph) / 2;
+    const yAxisLabelX = 16;
+    const yl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    yl.setAttribute("x", String(yAxisLabelX));
+    yl.setAttribute("y", String(yAxisLabelCy));
+    yl.setAttribute("text-anchor", "middle");
+    yl.setAttribute("dominant-baseline", "middle");
+    yl.setAttribute("fill", axisColor);
+    yl.setAttribute("font-size", "14");
+    yl.setAttribute(
+      "transform",
+      "rotate(-90 " + yAxisLabelX + " " + yAxisLabelCy + ")"
+    );
+    yl.textContent = customAxis.yName;
+    ax.appendChild(yl);
+
+    for (let t = 0; t <= T_MAX; t += TIME_AXIS_STEP) {
+      const x = tToX(t);
+      const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      tick.setAttribute("x1", x);
+      tick.setAttribute("x2", x);
+      tick.setAttribute("y1", mt + ph);
+      tick.setAttribute("y2", mt + ph + 6);
+      tick.setAttribute("stroke", axisColor);
+      ax.appendChild(tick);
+      const lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      lab.setAttribute("x", x);
+      lab.setAttribute("y", mt + ph + 22);
+      lab.setAttribute("text-anchor", "middle");
+      lab.setAttribute("font-size", "11");
+      lab.setAttribute("fill", "#444");
+      lab.textContent = formatAxisTickValue(t * customAxis.xStep, customAxis.xUnit);
+      ax.appendChild(lab);
+    }
+
+    for (let si = 0; si <= S_MAX; si++) {
+      const y = sToY(si);
+      const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      tick.setAttribute("x1", ml - 6);
+      tick.setAttribute("x2", ml);
+      tick.setAttribute("y1", y);
+      tick.setAttribute("y2", y);
+      tick.setAttribute("stroke", axisColor);
+      ax.appendChild(tick);
+      const lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      lab.setAttribute("x", ml - 10);
+      lab.setAttribute("y", y + 4);
+      lab.setAttribute("text-anchor", "end");
+      lab.setAttribute("font-size", "11");
+      lab.setAttribute("fill", "#444");
+      lab.textContent = formatAxisTickValue(si * customAxis.yStep, customAxis.yUnit);
+      ax.appendChild(lab);
+    }
+
+    svg.appendChild(ax);
+  }
+
+  function redrawChart() {
+    chartEl.innerHTML = "";
+    buildDefs(chartEl);
+    drawGrid(chartEl);
+    drawAxes(chartEl);
+
+    sortPointsArr(points);
+
+    if (showFittedCurve && points.length >= 2) {
+      drawFittedCurve(chartEl);
+    }
+
+    const handlesLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    handlesLayer.setAttribute("class", "handles");
+
+    points.forEach(function (p, idx) {
+      const marker = createCrossMarker(tToX(p.t), sToY(p.s));
+      marker.style.cursor = "grab";
+      marker.setAttribute("data-index", String(idx));
+      marker.dataset.index = String(idx);
+      handlesLayer.appendChild(marker);
+    });
+    chartEl.appendChild(handlesLayer);
+
+    chartClickPreviewGroup = createCrossMarker(0, 0, {
+      stroke: "#1e6bb8",
+      dash: "4 3",
+    });
+    chartClickPreviewGroup.setAttribute("class", "chart-click-preview");
+    chartClickPreviewGroup.setAttribute("pointer-events", "none");
+    chartClickPreviewGroup.style.display = "none";
+    chartEl.appendChild(chartClickPreviewGroup);
+
+    updateFitCurveButton();
+  }
+
+  function clientXY(ev) {
+    const touch = ev.touches && ev.touches[0];
+    const changed = ev.changedTouches && ev.changedTouches[0];
+    if (touch) return { clientX: touch.clientX, clientY: touch.clientY };
+    if (changed) return { clientX: changed.clientX, clientY: changed.clientY };
+    return { clientX: ev.clientX, clientY: ev.clientY };
+  }
+
+  function chartCoordsFromEvent(ev) {
+    const svg = chartEl;
+    const { clientX, clientY } = clientXY(ev);
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    try {
+      const ctm = svg.getScreenCTM();
+      if (ctm) {
+        const loc = pt.matrixTransform(ctm.inverse());
+        return { x: loc.x, y: loc.y };
+      }
+    } catch (err) {
+      /* fallback níže */
+    }
+    const r = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const rw = r.width || 1;
+    const rh = r.height || 1;
+    return {
+      x: (clientX - r.left) * (vb.width / rw) + vb.x,
+      y: (clientY - r.top) * (vb.height / rh) + vb.y,
+    };
+  }
+
+  function hideChartClickPreview() {
+    if (chartClickPreviewGroup) chartClickPreviewGroup.style.display = "none";
+  }
+
+  function updateChartClickPreviewFromEvent(ev) {
+    if (dragIdx >= 0) {
+      hideChartClickPreview();
+      return;
+    }
+    const { x, y } = chartCoordsFromEvent(ev);
+    const inPlot = x >= ml && x <= ml + pw && y >= mt && y <= mt + ph;
+    if (!inPlot) {
+      hideChartClickPreview();
+      return;
+    }
+    if (!chartClickPreviewGroup) return;
+
+    const snapped = snapChartXYToGrid(x, y);
+    const t = xToT(snapped.x);
+    const val = yToS(snapped.y);
+
+    if (wouldRejectNewPoint(points, t, val)) {
+      hideChartClickPreview();
+      return;
+    }
+
+    const fin = finalCoordsAfterHypotheticalAdd(points, t, val);
+    setCrossMarkerPosition(chartClickPreviewGroup, tToX(fin.t), sToY(fin.s));
+    chartClickPreviewGroup.style.display = "";
+  }
+
+  function tryAddPointAtEvent(ev) {
+    const { x, y } = chartCoordsFromEvent(ev);
+    if (x < ml || x > ml + pw || y < mt || y > mt + ph) return false;
+    return addPointAtCoords(x, y);
+  }
+
+  function isPlotPointerEvent(ev) {
+    const { x, y } = chartCoordsFromEvent(ev);
+    return x >= ml && x <= ml + pw && y >= mt && y <= mt + ph;
+  }
+
+  function handleChartPointerDown(ev) {
+    if (ev.button !== 0) return;
+
+    const marker = markerFromEventTarget(ev.target);
+    if (marker) {
+      const idx = parseInt(marker.getAttribute("data-index"), 10);
+      if (idx === idx && idx >= 0) {
+        ev.preventDefault();
+        startMarkerDrag(idx, ev);
+      }
+      return;
+    }
+
+    if (!isPlotPointerEvent(ev)) return;
+    ev.preventDefault();
+    tryAddPointAtEvent(ev);
+  }
+
+  function applyDrag(ev) {
+    if (dragIdx < 0) return;
+    dragMoved = true;
+    const { x, y } = chartCoordsFromEvent(ev);
+    const t = xToT(snapChartXToTimeGrid(x));
+    const yAdj = snapChartYToValueGrid(y);
+    const p = points[dragIdx];
+    if (!p) return;
+
+    p.t = t;
+    p.s = yToS(yAdj);
+    sortPointsArr(points);
+    dragIdx = points.indexOf(p);
+    redrawChart();
+  }
+
+  function endDrag() {
+    dragIdx = -1;
+    document.removeEventListener("mousemove", applyDrag);
+    document.removeEventListener("mouseup", endDrag);
+    document.removeEventListener("touchmove", applyDrag);
+    document.removeEventListener("touchend", endDrag);
+    document.removeEventListener("touchcancel", endDrag);
+    if (dragMoved) redrawChart();
+    dragMoved = false;
+  }
+
+  function startMarkerDrag(idx, ev) {
+    dragMoved = false;
+    dragIdx = idx;
+    hideChartClickPreview();
+    document.addEventListener("mousemove", applyDrag);
+    document.addEventListener("mouseup", endDrag);
+    document.addEventListener("touchmove", applyDrag, { passive: false });
+    document.addEventListener("touchend", endDrag);
+    document.addEventListener("touchcancel", endDrag);
+  }
+
+  function markerFromEventTarget(target) {
+    let el = target;
+    while (el && el !== chartEl) {
+      if (
+        el.getAttribute &&
+        el.getAttribute("class") &&
+        el.getAttribute("class").indexOf("chart-cross-marker") >= 0 &&
+        el.getAttribute("data-index") != null
+      ) {
+        return el;
+      }
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  chartEl.addEventListener("dblclick", function (ev) {
+    const marker = markerFromEventTarget(ev.target);
+    if (!marker) return;
+    const raw = marker.getAttribute("data-index");
+    if (raw === undefined || raw === null || raw === "") return;
+    const idx = parseInt(raw, 10);
+    if (idx !== idx || idx < 0) return;
+    points.splice(idx, 1);
+    redrawChart();
+    ev.preventDefault();
+  });
+
+  function resetGraph() {
+    if (dragIdx >= 0) {
+      document.removeEventListener("mousemove", applyDrag);
+      document.removeEventListener("mouseup", endDrag);
+      document.removeEventListener("touchmove", applyDrag);
+      document.removeEventListener("touchend", endDrag);
+      document.removeEventListener("touchcancel", endDrag);
+    }
+    dragIdx = -1;
+    dragMoved = false;
+    points.length = 0;
+    showFittedCurve = false;
+  }
+
+  btnSave.addEventListener("click", saveChartAsImage);
+  btnFitCurve.addEventListener("click", function () {
+    if (points.length < 2) return;
+    showFittedCurve = !showFittedCurve;
+    redrawChart();
+  });
+  btnReset.addEventListener("click", function () {
+    resetGraph();
+    redrawChart();
+  });
+
+  [customXName, customXUnit, customYName, customYUnit].forEach(function (input) {
+    input.addEventListener("change", function () {
+      syncCustomAxisFromInputs();
+      redrawChart();
+    });
+    input.addEventListener("input", function () {
+      syncCustomAxisFromInputs({ formatInputs: false });
+      redrawChart();
+    });
+  });
+
+  [customXStep, customYStep].forEach(function (input) {
+    input.addEventListener("change", function () {
+      syncCustomAxisFromInputs();
+      redrawChart();
+    });
+    input.addEventListener("input", function () {
+      syncCustomAxisFromInputs({ formatInputs: false });
+      redrawChart();
+    });
+    input.addEventListener("blur", function () {
+      syncCustomAxisFromInputs();
+    });
+  });
+
+  btnHelp.addEventListener("click", function () {
+    helpDialog.showModal();
+  });
+  helpDialogClose.addEventListener("click", function () {
+    helpDialog.close();
+  });
+  helpDialog.addEventListener("click", function (ev) {
+    if (ev.target === helpDialog) helpDialog.close();
+  });
+
+  bindCustomStepSpinner(customXStep, "xStep");
+  bindCustomStepSpinner(customYStep, "yStep");
+
+  chartEl.addEventListener("pointerdown", handleChartPointerDown);
+  chartEl.addEventListener("mousemove", updateChartClickPreviewFromEvent);
+  chartEl.addEventListener("mouseleave", hideChartClickPreview);
+  chartEl.addEventListener("touchmove", updateChartClickPreviewFromEvent, { passive: true });
+
+  syncCustomAxisFromInputs();
+  redrawChart();
+})();
+  </script>
+</body>
+</html>
