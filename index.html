@@ -224,6 +224,21 @@
       border-color: var(--accent-hover);
     }
 
+    .fit-mode-row[hidden] {
+      display: none !important;
+    }
+
+    .fit-mode-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fit-mode-switch button {
+      flex: 1 1 auto;
+      min-width: min(100%, 6.5rem);
+    }
+
     .points-table-section {
       flex: 0 0 auto;
       background: var(--panel);
@@ -724,9 +739,16 @@
         <div class="row">
           <div class="actions-row" aria-label="Akce">
             <button type="button" id="btnSave">Uložit</button>
-            <button type="button" id="btnFitCurve" class="secondary" aria-pressed="false">Proložit křivkou</button>
+            <button type="button" id="btnFitCurve" class="secondary" aria-pressed="false">Proložit</button>
             <button type="button" id="btnTableInput" class="secondary" aria-pressed="false">Tabulka</button>
             <button type="button" id="btnReset" class="secondary">Reset</button>
+          </div>
+        </div>
+
+        <div class="row fit-mode-row" id="fitModeRow" hidden aria-label="Typ proložení">
+          <div class="fit-mode-switch">
+            <button type="button" id="btnFitModeCurve" class="secondary fit-mode-btn fit-curve-active" aria-pressed="true">Křivka</button>
+            <button type="button" id="btnFitModePolyline" class="secondary fit-mode-btn" aria-pressed="false">Lomená čára</button>
           </div>
         </div>
 
@@ -897,6 +919,9 @@
   const customYAllowNegative = document.getElementById("customYAllowNegative");
   const btnSave = document.getElementById("btnSave");
   const btnFitCurve = document.getElementById("btnFitCurve");
+  const fitModeRow = document.getElementById("fitModeRow");
+  const btnFitModeCurve = document.getElementById("btnFitModeCurve");
+  const btnFitModePolyline = document.getElementById("btnFitModePolyline");
   const btnTableInput = document.getElementById("btnTableInput");
   const btnReset = document.getElementById("btnReset");
   const pointsTableSection = document.getElementById("pointsTableSection");
@@ -947,7 +972,7 @@
   const GRAPH_COLORS = ["#1e6bb8", "#c62828", "#2e7d32"];
   const DEFAULT_TABLE_COLUMN_COUNT = 8;
 
-  /** @type {{ points: { t: number, s: number }[], showFittedCurve: boolean, tableColumnCount: number }[]} */
+  /** @type {{ points: { t: number, s: number }[], showFittedCurve: boolean, fitMode: "curve" | "polyline", tableColumnCount: number }[]} */
   const graphs = [];
 
   let activeGraphIndex = 0;
@@ -965,6 +990,7 @@
     return {
       points: [],
       showFittedCurve: false,
+      fitMode: "curve",
       tableColumnCount: DEFAULT_TABLE_COLUMN_COUNT,
     };
   }
@@ -2075,8 +2101,27 @@
     return "M " + parts.join(" L ");
   }
 
-  function drawFittedCurve(svg, pts, color) {
-    const d = fittedCurvePathData(pts);
+  function polylinePathData(pts) {
+    const sorted = pointsSortedForCurve(pts);
+    if (sorted.length < 2) return "";
+
+    return (
+      "M " +
+      sorted
+        .map(function (p) {
+          return tToX(p.t).toFixed(2) + "," + sToY(p.s).toFixed(2);
+        })
+        .join(" L ")
+    );
+  }
+
+  function fitPathData(pts, mode) {
+    if (mode === "polyline") return polylinePathData(pts);
+    return fittedCurvePathData(pts);
+  }
+
+  function drawFittedCurve(svg, pts, color, mode) {
+    const d = fitPathData(pts, mode);
     if (!d) return;
 
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -2101,6 +2146,17 @@
     );
     btnFitCurve.classList.toggle("fit-curve-active", g.showFittedCurve && canFit);
     if (!canFit) g.showFittedCurve = false;
+
+    if (fitModeRow) {
+      fitModeRow.hidden = !g.showFittedCurve || !canFit;
+    }
+    if (btnFitModeCurve && btnFitModePolyline) {
+      const isCurve = g.fitMode === "curve";
+      btnFitModeCurve.classList.toggle("fit-curve-active", isCurve);
+      btnFitModePolyline.classList.toggle("fit-curve-active", !isCurve);
+      btnFitModeCurve.setAttribute("aria-pressed", isCurve ? "true" : "false");
+      btnFitModePolyline.setAttribute("aria-pressed", !isCurve ? "true" : "false");
+    }
   }
 
   function sanitizeFilenamePart(value) {
@@ -2371,7 +2427,7 @@
     graphs.forEach(function (graph, graphIdx) {
       sortPointsArr(graph.points);
       if (graph.showFittedCurve && graph.points.length >= 2) {
-        drawFittedCurve(plotBodyEl, graph.points, graphColor(graphIdx));
+        drawFittedCurve(plotBodyEl, graph.points, graphColor(graphIdx), graph.fitMode);
       }
     });
 
@@ -2594,6 +2650,7 @@
     const g = activeGraph();
     g.points.length = 0;
     g.showFittedCurve = false;
+    g.fitMode = "curve";
     g.tableColumnCount = DEFAULT_TABLE_COLUMN_COUNT;
   }
 
@@ -2604,6 +2661,24 @@
     g.showFittedCurve = !g.showFittedCurve;
     redrawChart();
   });
+  if (btnFitModeCurve) {
+    btnFitModeCurve.addEventListener("click", function () {
+      const g = activeGraph();
+      if (!g.showFittedCurve || g.points.length < 2) return;
+      if (g.fitMode === "curve") return;
+      g.fitMode = "curve";
+      redrawChart();
+    });
+  }
+  if (btnFitModePolyline) {
+    btnFitModePolyline.addEventListener("click", function () {
+      const g = activeGraph();
+      if (!g.showFittedCurve || g.points.length < 2) return;
+      if (g.fitMode === "polyline") return;
+      g.fitMode = "polyline";
+      redrawChart();
+    });
+  }
   btnTableInput.addEventListener("click", function () {
     tableInputMode = !tableInputMode;
     updateTableModeUI();
