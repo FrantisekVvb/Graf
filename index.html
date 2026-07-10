@@ -41,6 +41,7 @@
     body {
       margin: 0;
       height: 100%;
+      overflow: hidden;
     }
 
     body {
@@ -59,15 +60,17 @@
 
     .app {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: stretch;
       align-content: stretch;
       gap: clamp(10px, 1.8vw, 20px);
       width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
       margin: 0 auto;
       padding: clamp(8px, 1.2vw, 14px);
-      min-height: 100dvh;
       box-sizing: border-box;
+      overflow: hidden;
     }
 
     .viz-column {
@@ -77,17 +80,19 @@
       display: flex;
       flex-direction: column;
       gap: clamp(10px, 1.5vh, 16px);
+      overflow: hidden;
     }
 
     .chart-wrap {
       flex: 1 1 0;
-      min-height: min(240px, 42vh);
+      min-height: 0;
       display: flex;
       flex-direction: column;
       background: var(--panel);
       border-radius: 14px;
       padding: clamp(12px, 1.4vw, 18px) clamp(12px, 1.4vw, 18px) 8px;
       border: 1px solid var(--border);
+      overflow: hidden;
     }
 
     .chart-svg {
@@ -101,17 +106,29 @@
       touch-action: none;
       -webkit-user-select: none;
       user-select: none;
+      font-family: "Fenomen Sans", ui-sans-serif, system-ui, sans-serif;
+    }
+
+    .chart-svg.is-holding-point {
+      cursor: grabbing;
     }
 
     .chart-svg text {
       -webkit-user-select: none;
       user-select: none;
       pointer-events: none;
+      font-family: "Fenomen Sans", ui-sans-serif, system-ui, sans-serif;
+    }
+
+    .point-coord-label {
+      pointer-events: none;
     }
 
     .setup-panel {
-      flex: 0 0 min(320px, 100%);
+      flex: 0 0 min(320px, 36vw);
       align-self: stretch;
+      min-height: 0;
+      max-height: 100%;
       overflow: auto;
       padding: 18px;
       border-radius: 22px;
@@ -207,23 +224,339 @@
       border-color: var(--accent-hover);
     }
 
-    .fit-curve-hint {
-      margin: 0;
+    .points-table-section {
+      flex: 0 0 auto;
+      background: var(--panel);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .points-table-section[hidden] {
+      display: none !important;
+    }
+
+    .points-table-wrap {
+      overflow-x: auto;
+      min-width: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .points-table {
+      border-collapse: collapse;
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    .points-table th,
+    .points-table td {
+      border: 1px solid var(--border);
+      padding: 0;
+      vertical-align: middle;
+    }
+
+    .points-table td {
+      min-width: 0;
+      height: 1px;
+    }
+
+    .points-table th {
+      width: clamp(3.25rem, 12vw, 5.25rem);
+      background: var(--readout-bg);
       font-size: 0.8125rem;
+      font-weight: 650;
       color: var(--muted);
-      line-height: 1.4;
+      text-align: left;
+      white-space: nowrap;
+      line-height: 1.2;
+      padding: 8px 10px;
+      overflow: hidden;
+    }
+
+    .points-table td input {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 1.625rem;
+      box-sizing: border-box;
+      border: none;
+      background: transparent;
+      padding: 3px 2px;
+      margin: 0;
+      font: inherit;
+      font-size: clamp(0.6875rem, 1.6vw, 0.8125rem);
+      color: var(--text);
+      text-align: center;
+      border-radius: 0;
+      appearance: none;
+    }
+
+    .points-table td input:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+      background: #fff;
+    }
+
+    .points-table td input[readonly] {
+      cursor: pointer;
+    }
+
+    .points-table-add-col {
+      align-self: start;
+      font: inherit;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      color: var(--accent);
+      font-weight: 650;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .points-table-add-col:hover {
+      border-color: var(--accent);
+      background: var(--readout-bg);
+    }
+
+    .points-table-section.graph-theme-0 {
+      --graph-color: #1e6bb8;
+      --graph-muted: rgba(30, 107, 184, 0.14);
+    }
+
+    .points-table-section.graph-theme-1 {
+      --graph-color: #c62828;
+      --graph-muted: rgba(198, 40, 40, 0.14);
+    }
+
+    .points-table-section.graph-theme-2 {
+      --graph-color: #2e7d32;
+      --graph-muted: rgba(46, 125, 50, 0.14);
+    }
+
+    .points-table-section[class*="graph-theme"] {
+      border-color: var(--graph-color);
+    }
+
+    .points-table-section[class*="graph-theme"] .points-table th,
+    .points-table-section[class*="graph-theme"] .points-table td {
+      border-color: var(--graph-muted);
+    }
+
+    .points-table-section[class*="graph-theme"] .points-table th {
+      background: var(--graph-muted);
+      color: var(--muted);
+    }
+
+    .points-table-section[class*="graph-theme"] .points-table td input:focus {
+      outline-color: var(--graph-color);
+    }
+
+    .points-table-section[class*="graph-theme"] .points-table-add-col {
+      border-color: var(--graph-color);
+      color: var(--graph-color);
+    }
+
+    .points-table-section[class*="graph-theme"] .points-table-add-col:hover {
+      border-color: var(--graph-color);
+      background: var(--graph-muted);
+    }
+
+    .graph-select-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+    }
+
+    .graph-select {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .graph-select:has(input:checked) {
+      color: var(--text);
+    }
+
+    .graph-select input {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+      accent-color: var(--graph-color, var(--accent));
+    }
+
+    .graph-select-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .graph-select--0 {
+      --graph-color: #1e6bb8;
+    }
+
+    .graph-select--1 {
+      --graph-color: #c62828;
+    }
+
+    .graph-select--2 {
+      --graph-color: #2e7d32;
+    }
+
+    .graph-select--0 .graph-select-swatch {
+      background: #1e6bb8;
+    }
+
+    .graph-select--1 .graph-select-swatch {
+      background: #c62828;
+    }
+
+    .graph-select--2 .graph-select-swatch {
+      background: #2e7d32;
+    }
+
+    .table-keypad-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.42);
+    }
+
+    .table-keypad-overlay[hidden] {
+      display: none !important;
+    }
+
+    .table-keypad-panel {
+      width: min(100%, 300px);
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 42px rgba(15, 23, 42, 0.22);
+      display: grid;
+      gap: 12px;
+    }
+
+    .table-keypad-panel__title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 650;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .table-keypad-panel__display {
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-bg);
+      font-size: 1.5rem;
+      font-weight: 650;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .table-keypad-panel__display.is-invalid {
+      border-color: #c62828;
+      color: #c62828;
+    }
+
+    .table-keypad-panel__error {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 650;
+      color: #c62828;
+      text-align: center;
+    }
+
+    .table-keypad-panel__error[hidden] {
+      display: none !important;
+    }
+
+    .table-keypad-panel__actions {
+      display: flex;
+      justify-content: center;
+    }
+
+    .table-keypad-panel__confirm {
+      width: 56px;
+      height: 56px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 14px color-mix(in oklab, var(--accent) 35%, transparent);
+    }
+
+    .table-keypad-panel__confirm:hover {
+      filter: brightness(1.05);
+    }
+
+    .table-keypad-panel__confirm:active {
+      transform: scale(0.97);
+    }
+
+    .table-math-keypad {
+      width: 100%;
+    }
+
+    .table-math-keypad__grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .table-math-keypad__key {
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 1.125rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .table-math-keypad__key:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--readout-bg);
+    }
+
+    .table-math-keypad__key:active:not(:disabled) {
+      background: color-mix(in oklab, var(--accent) 12%, var(--panel-bg));
+    }
+
+    .table-math-keypad__key:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .table-math-keypad__key--wide {
+      grid-column: 1 / -1;
+      font-size: 1rem;
     }
 
     .custom-axis-settings {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 12px;
-    }
-
-    @media (max-width: 699.98px) {
-      .custom-axis-settings {
-        grid-template-columns: 1fr;
-      }
     }
 
     .custom-axis-block {
@@ -250,6 +583,24 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 8px;
       align-items: end;
+    }
+
+    .custom-axis-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .custom-axis-check input {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+      flex: 0 0 auto;
     }
 
     @media (max-width: 479.98px) {
@@ -346,16 +697,16 @@
 
       .viz-column {
         order: 1;
-        flex: 1 1 auto;
-        min-height: min(52vh, 560px);
+        flex: 1 1 0;
+        min-height: 0;
         width: 100%;
       }
 
       .setup-panel {
         order: 2;
-        flex: 0 1 auto;
+        flex: 0 0 auto;
         width: 100%;
-        max-height: min(46vh, 520px);
+        max-height: min(42vh, 460px);
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
@@ -364,44 +715,9 @@
       }
 
       .chart-wrap {
-        flex: 1 1 55%;
-        min-height: 200px;
+        flex: 1 1 0;
+        min-height: 0;
       }
-    }
-
-    .help-dialog {
-      max-width: min(520px, calc(100vw - 48px));
-      padding: 0;
-      border: 1px solid #dde3ec;
-      border-radius: 8px;
-      background: var(--panel);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
-    }
-
-    .help-dialog::backdrop {
-      background: rgba(26, 26, 26, 0.35);
-    }
-
-    .help-dialog-inner {
-      padding: 20px 22px 22px;
-    }
-
-    .help-dialog-inner h2 {
-      margin: 0 0 14px;
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .help-dialog-inner p {
-      margin: 0 0 18px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .help-dialog-inner > button {
-      margin-top: 16px;
     }
   </style>
 </head>
@@ -412,32 +728,50 @@
         <h1 class="panel-title">Graf</h1>
 
         <div class="row">
-          <span class="row-label">Akce</span>
           <div class="actions-row" aria-label="Akce">
             <button type="button" id="btnSave">Uložit</button>
             <button type="button" id="btnFitCurve" class="secondary" aria-pressed="false">Proložit křivkou</button>
+            <button type="button" id="btnTableInput" class="secondary" aria-pressed="false">Tabulka</button>
             <button type="button" id="btnReset" class="secondary">Reset</button>
-            <button type="button" id="btnHelp" class="secondary">Nápověda</button>
           </div>
-          <p id="fitCurveHint" class="fit-curve-hint" hidden>
-            Pro proložení křivkou vlož alespoň 2 body.
-          </p>
+        </div>
+
+        <div class="row" aria-label="Výběr grafu">
+          <span class="row-label">Aktivní graf</span>
+          <div class="graph-select-list" id="graphSelectList">
+            <label class="graph-select graph-select--0">
+              <input type="checkbox" class="graph-select-input" data-graph-index="0" checked aria-label="Graf A" />
+              <span class="graph-select-swatch" aria-hidden="true"></span>
+              A
+            </label>
+            <label class="graph-select graph-select--1">
+              <input type="checkbox" class="graph-select-input" data-graph-index="1" aria-label="Graf B" />
+              <span class="graph-select-swatch" aria-hidden="true"></span>
+              B
+            </label>
+            <label class="graph-select graph-select--2">
+              <input type="checkbox" class="graph-select-input" data-graph-index="2" aria-label="Graf C" />
+              <span class="graph-select-swatch" aria-hidden="true"></span>
+              C
+            </label>
+          </div>
         </div>
 
         <div class="row" aria-label="Nastavení os">
-          <span class="row-label">Osy</span>
           <div class="custom-axis-settings">
             <fieldset class="custom-axis-block">
               <legend>Osa X</legend>
-              <label class="custom-field">
-                Název
-                <input type="text" id="customXName" value="Čas" maxlength="40" />
-              </label>
               <div class="custom-axis-inline-row">
+                <label class="custom-field">
+                  Název
+                  <input type="text" id="customXName" value="Čas" maxlength="40" />
+                </label>
                 <label class="custom-field">
                   Jednotka
                   <input type="text" id="customXUnit" value="s" maxlength="16" />
                 </label>
+              </div>
+              <div class="custom-axis-inline-row">
                 <label class="custom-field">
                   Velikost dílku
                   <div class="custom-step-input">
@@ -448,19 +782,35 @@
                     </span>
                   </div>
                 </label>
+                <label class="custom-field">
+                  Počet dílků
+                  <div class="custom-step-input">
+                    <input type="text" id="customXDivisions" value="12" inputmode="numeric" autocomplete="off" />
+                    <span class="custom-step-spin">
+                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose X">▲</button>
+                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose X">▼</button>
+                    </span>
+                  </div>
+                </label>
               </div>
+              <label class="custom-axis-check">
+                <input type="checkbox" id="customXAllowNegative" />
+                Zobrazit záporné hodnoty
+              </label>
             </fieldset>
             <fieldset class="custom-axis-block">
               <legend>Osa Y</legend>
-              <label class="custom-field">
-                Název
-                <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
-              </label>
               <div class="custom-axis-inline-row">
+                <label class="custom-field">
+                  Název
+                  <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
+                </label>
                 <label class="custom-field">
                   Jednotka
                   <input type="text" id="customYUnit" value="" maxlength="16" placeholder="např. m, kg, °C" />
                 </label>
+              </div>
+              <div class="custom-axis-inline-row">
                 <label class="custom-field">
                   Velikost dílku
                   <div class="custom-step-input">
@@ -471,7 +821,21 @@
                     </span>
                   </div>
                 </label>
+                <label class="custom-field">
+                  Počet dílků
+                  <div class="custom-step-input">
+                    <input type="text" id="customYDivisions" value="8" inputmode="numeric" autocomplete="off" />
+                    <span class="custom-step-spin">
+                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose Y">▲</button>
+                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose Y">▼</button>
+                    </span>
+                  </div>
+                </label>
               </div>
+              <label class="custom-axis-check">
+                <input type="checkbox" id="customYAllowNegative" />
+                Zobrazit záporné hodnoty
+              </label>
             </fieldset>
           </div>
         </div>
@@ -480,45 +844,79 @@
 
     <div class="viz-column" aria-label="Graf">
       <div class="chart-wrap">
-        <svg id="chart" class="chart-svg" viewBox="0 0 648 340" aria-label="Vlastní graf"></svg>
+        <svg id="chart" class="chart-svg" aria-label="Vlastní graf"></svg>
+      </div>
+      <section id="pointsTableSection" class="points-table-section" hidden aria-label="Zadání bodů v tabulce">
+        <div class="points-table-wrap">
+          <table class="points-table">
+            <tbody id="pointsTableBody"></tbody>
+          </table>
+        </div>
+        <button type="button" id="btnAddTableColumn" class="points-table-add-col">+ Přidat sloupec</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="tableKeypadOverlay" class="table-keypad-overlay" hidden>
+    <div class="table-keypad-panel" role="dialog" aria-modal="true" aria-labelledby="tableKeypadTitle">
+      <p id="tableKeypadTitle" class="table-keypad-panel__title">Hodnota</p>
+      <div id="tableKeypadDisplay" class="table-keypad-panel__display" aria-live="polite"></div>
+      <p id="tableKeypadError" class="table-keypad-panel__error" hidden></p>
+      <div class="table-math-keypad" id="tableMathKeypad" aria-label="Matematická klávesnice">
+        <div class="table-math-keypad__grid">
+          <button class="table-math-keypad__key" type="button" data-value="7">7</button>
+          <button class="table-math-keypad__key" type="button" data-value="8">8</button>
+          <button class="table-math-keypad__key" type="button" data-value="9">9</button>
+          <button class="table-math-keypad__key" type="button" data-value="4">4</button>
+          <button class="table-math-keypad__key" type="button" data-value="5">5</button>
+          <button class="table-math-keypad__key" type="button" data-value="6">6</button>
+          <button class="table-math-keypad__key" type="button" data-value="1">1</button>
+          <button class="table-math-keypad__key" type="button" data-value="2">2</button>
+          <button class="table-math-keypad__key" type="button" data-value="3">3</button>
+          <button class="table-math-keypad__key" type="button" data-value=",">,</button>
+          <button class="table-math-keypad__key" type="button" data-value="0">0</button>
+          <button class="table-math-keypad__key" type="button" data-value="-">−</button>
+          <button class="table-math-keypad__key table-math-keypad__key--wide" type="button" data-action="backspace" aria-label="Smazat">⌫</button>
+        </div>
+      </div>
+      <div class="table-keypad-panel__actions">
+        <button type="button" id="tableKeypadConfirm" class="table-keypad-panel__confirm" aria-label="Vložit hodnotu">✓</button>
       </div>
     </div>
   </div>
 
-  <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpDialogTitle">
-    <div class="help-dialog-inner">
-      <h2 id="helpDialogTitle">Tvorba grafu</h2>
-      <p>
-        Kliknutím přidej bod grafu ve tvaru křížku. Body je možné posunovat. Dvojklikem bod zrušíš.
-        Tlačítkem „Proložit křivkou“ odhadneš hladký průběh podle vložených bodů (seřazených podle osy X).
-        U čar mřížky se bod jemně přitahuje; dál od nich lze zadat hodnotu i mezi dílky.
-        Názvy os, jednotky a velikost dílku nastavíš v panelu vlevo.
-      </p>
-      <button type="button" id="helpDialogClose" class="secondary">Zavřít</button>
-    </div>
-  </dialog>
-
   <script>
 (function () {
-  const T_MAX = 12;
-  const S_MAX = 8;
-  const TIME_AXIS_STEP = 1;
   const CHART_GRID_SNAP_PX = 7;
 
   const chartEl = document.getElementById("chart");
+  const chartWrap = document.querySelector(".chart-wrap");
   const customXName = document.getElementById("customXName");
   const customXUnit = document.getElementById("customXUnit");
   const customXStep = document.getElementById("customXStep");
+  const customXDivisions = document.getElementById("customXDivisions");
+  const customXAllowNegative = document.getElementById("customXAllowNegative");
   const customYName = document.getElementById("customYName");
   const customYUnit = document.getElementById("customYUnit");
   const customYStep = document.getElementById("customYStep");
+  const customYDivisions = document.getElementById("customYDivisions");
+  const customYAllowNegative = document.getElementById("customYAllowNegative");
   const btnSave = document.getElementById("btnSave");
   const btnFitCurve = document.getElementById("btnFitCurve");
-  const fitCurveHint = document.getElementById("fitCurveHint");
+  const btnTableInput = document.getElementById("btnTableInput");
   const btnReset = document.getElementById("btnReset");
-  const btnHelp = document.getElementById("btnHelp");
-  const helpDialog = document.getElementById("helpDialog");
-  const helpDialogClose = document.getElementById("helpDialogClose");
+  const pointsTableSection = document.getElementById("pointsTableSection");
+  const pointsTableBody = document.getElementById("pointsTableBody");
+  const btnAddTableColumn = document.getElementById("btnAddTableColumn");
+  const tableKeypadOverlay = document.getElementById("tableKeypadOverlay");
+  const tableKeypadTitle = document.getElementById("tableKeypadTitle");
+  const tableKeypadDisplay = document.getElementById("tableKeypadDisplay");
+  const tableKeypadError = document.getElementById("tableKeypadError");
+  const tableKeypadConfirm = document.getElementById("tableKeypadConfirm");
+  const tableMathKeypad = document.getElementById("tableMathKeypad");
+  const tableMathKeypadKeys = tableMathKeypad
+    ? tableMathKeypad.querySelectorAll(".table-math-keypad__key")
+    : [];
 
   const ml = 78;
   const mr = 28;
@@ -526,31 +924,128 @@
   const mb = 44;
   const W = 648;
   const H = 340;
-  const pw = W - ml - mr;
-  const ph = H - mt - mb;
 
-  /** @type {{ t: number, s: number }[]} */
-  let points = [];
-  let showFittedCurve = false;
+  /** Dynamické rozměry grafu – přizpůsobí se obrazovce a popiskům os. */
+  const chartLayout = {
+    W: W,
+    H: H,
+    ml: ml,
+    mr: mr,
+    mt: mt,
+    mb: mb,
+    pw: W - ml - mr,
+    ph: H - mt - mb,
+    yAxisLabelX: 16,
+  };
 
-  /** @type {{ xName: string, xUnit: string, xStep: number, yName: string, yUnit: string, yStep: number }} */
+  const MIN_PLOT_W = 140;
+  const MIN_PLOT_H = 100;
+  const TICK_FONT_SIZE = 11;
+  const AXIS_FONT_SIZE = 14;
+  const CHART_LABEL_FONT = '"Fenomen Sans", ui-sans-serif, system-ui, sans-serif';
+  const MIN_CHART_W = 280;
+  const MIN_CHART_H = 200;
+
+  let measureCanvas = null;
+  let layoutResizeRaf = 0;
+
+  const GRAPH_COUNT = 3;
+  const GRAPH_COLORS = ["#1e6bb8", "#c62828", "#2e7d32"];
+  const DEFAULT_TABLE_COLUMN_COUNT = 8;
+
+  /** @type {{ points: { t: number, s: number }[], showFittedCurve: boolean, tableColumnCount: number }[]} */
+  const graphs = [];
+
+  let activeGraphIndex = 0;
+  let tableInputMode = false;
+  let tableSyncInProgress = false;
+  /** @type {HTMLInputElement | null} */
+  let tableKeypadTarget = null;
+  let tableKeypadDraft = "";
+
+  const graphSelectInputs = Array.from(
+    document.querySelectorAll(".graph-select-input")
+  );
+
+  function createGraphState() {
+    return {
+      points: [],
+      showFittedCurve: false,
+      tableColumnCount: DEFAULT_TABLE_COLUMN_COUNT,
+    };
+  }
+
+  for (let i = 0; i < GRAPH_COUNT; i++) {
+    graphs.push(createGraphState());
+  }
+
+  function activeGraph() {
+    return graphs[activeGraphIndex];
+  }
+
+  function activePoints() {
+    return activeGraph().points;
+  }
+
+  function graphColor(graphIndex) {
+    return GRAPH_COLORS[graphIndex] || GRAPH_COLORS[0];
+  }
+
+  function applyChartLabelFont(textEl) {
+    textEl.setAttribute("font-family", CHART_LABEL_FONT);
+  }
+
+  function updateGraphSelectUI() {
+    graphSelectInputs.forEach(function (input, i) {
+      input.checked = i === activeGraphIndex;
+    });
+  }
+
+  function updateTableGraphTheme() {
+    if (!pointsTableSection) return;
+    for (let i = 0; i < GRAPH_COUNT; i++) {
+      pointsTableSection.classList.toggle("graph-theme-" + i, i === activeGraphIndex);
+    }
+  }
+
+  function setActiveGraph(index) {
+    if (index < 0 || index >= GRAPH_COUNT || index === activeGraphIndex) return;
+    endPointHold();
+    activeGraphIndex = index;
+    updateGraphSelectUI();
+    updateTableGraphTheme();
+    if (tableInputMode) {
+      renderPointsTable();
+    }
+    redrawChart();
+  }
+
+  /** @type {{ xName: string, xUnit: string, xStep: number, xDivisions: number, xAllowNegative: boolean, yName: string, yUnit: string, yStep: number, yDivisions: number, yAllowNegative: boolean }} */
   const customAxis = {
     xName: "Čas",
     xUnit: "s",
     xStep: 1,
+    xDivisions: 12,
+    xAllowNegative: false,
     yName: "Osa Y",
     yUnit: "",
     yStep: 1,
+    yDivisions: 8,
+    yAllowNegative: false,
   };
 
   const CUSTOM_STEP_SPIN_DELTA = 0.1;
   const CUSTOM_STEP_MIN = 0.1;
+  const CUSTOM_DIV_MIN = 2;
+  const CUSTOM_DIV_MAX = 24;
 
   const CROSS_HALF = 7;
 
   let chartClickPreviewGroup = null;
-  let dragIdx = -1;
-  let dragMoved = false;
+  let pointCoordLabelGroup = null;
+  let plotBodyEl = null;
+  /** @type {{ mode: "new" | "existing", index?: number, t: number, s: number } | null} */
+  let pointHold = null;
 
   function createCrossMarker(cx, cy, options) {
     options = options || {};
@@ -597,38 +1092,132 @@
     marker.setAttribute("transform", "translate(" + cx + "," + cy + ")");
   }
 
+  function tMin() {
+    return customAxis.xAllowNegative ? -customAxis.xDivisions / 2 : 0;
+  }
+
+  function tMax() {
+    return customAxis.xAllowNegative ? customAxis.xDivisions / 2 : customAxis.xDivisions;
+  }
+
+  function tSpan() {
+    return tMax() - tMin();
+  }
+
+  function sMin() {
+    return customAxis.yAllowNegative ? -customAxis.yDivisions / 2 : 0;
+  }
+
+  function sMax() {
+    return customAxis.yAllowNegative ? customAxis.yDivisions / 2 : customAxis.yDivisions;
+  }
+
+  function sSpan() {
+    return sMax() - sMin();
+  }
+
+  function measureTextWidth(text, fontSize) {
+    if (!measureCanvas) measureCanvas = document.createElement("canvas");
+    const ctx = measureCanvas.getContext("2d");
+    if (!ctx) return String(text || "").length * fontSize * 0.58;
+    ctx.font =
+      fontSize +
+      'px "Fenomen Sans", ui-sans-serif, system-ui, sans-serif';
+    return ctx.measureText(String(text || "")).width;
+  }
+
+  function computeChartLayout() {
+    if (!chartWrap) return;
+    syncCustomAxisFromInputs({ formatInputs: false });
+
+    const rect = chartWrap.getBoundingClientRect();
+    const style = getComputedStyle(chartWrap);
+    const padL = parseFloat(style.paddingLeft) || 0;
+    const padR = parseFloat(style.paddingRight) || 0;
+    const padT = parseFloat(style.paddingTop) || 0;
+    const padB = parseFloat(style.paddingBottom) || 0;
+
+    chartLayout.W = Math.max(MIN_CHART_W, Math.round(rect.width - padL - padR));
+    chartLayout.H = Math.max(MIN_CHART_H, Math.round(rect.height - padT - padB));
+
+    let maxYTickW = 0;
+    for (let si = Math.ceil(sMin()); si <= Math.floor(sMax()); si++) {
+      const lab = formatAxisTickValue(si * customAxis.yStep, customAxis.yUnit);
+      maxYTickW = Math.max(maxYTickW, measureTextWidth(lab, TICK_FONT_SIZE));
+    }
+
+    const yTitleCol = Math.max(18, Math.min(30, AXIS_FONT_SIZE + 4));
+    chartLayout.yAxisLabelX = Math.max(12, Math.round(yTitleCol * 0.75));
+    chartLayout.ml = Math.ceil(chartLayout.yAxisLabelX + maxYTickW + 18);
+    chartLayout.mb = Math.ceil(6 + TICK_FONT_SIZE + 10 + AXIS_FONT_SIZE + 10);
+    chartLayout.mt = 28;
+    chartLayout.mr = 24;
+
+    const maxMl = chartLayout.W - chartLayout.mr - MIN_PLOT_W;
+    const maxMb = chartLayout.H - chartLayout.mt - MIN_PLOT_H;
+    chartLayout.ml = Math.min(chartLayout.ml, Math.max(44, maxMl));
+    chartLayout.mb = Math.min(chartLayout.mb, Math.max(40, maxMb));
+
+    chartLayout.pw = chartLayout.W - chartLayout.ml - chartLayout.mr;
+    chartLayout.ph = chartLayout.H - chartLayout.mt - chartLayout.mb;
+
+    chartEl.setAttribute(
+      "viewBox",
+      "0 0 " + chartLayout.W + " " + chartLayout.H
+    );
+  }
+
+  function scheduleLayoutAndRedraw() {
+    if (layoutResizeRaf) cancelAnimationFrame(layoutResizeRaf);
+    layoutResizeRaf = requestAnimationFrame(function () {
+      layoutResizeRaf = 0;
+      redrawChart();
+    });
+  }
+
   function tToX(t) {
-    return ml + (t / T_MAX) * pw;
+    return chartLayout.ml + ((t - tMin()) / tSpan()) * chartLayout.pw;
   }
 
   function sToY(s) {
-    return mt + ph - (s / S_MAX) * ph;
+    return chartLayout.mt + chartLayout.ph - ((s - sMin()) / sSpan()) * chartLayout.ph;
   }
 
   function xToT(x) {
-    const t = ((x - ml) / pw) * T_MAX;
-    return Math.min(T_MAX, Math.max(0, t));
+    const t = tMin() + ((x - chartLayout.ml) / chartLayout.pw) * tSpan();
+    return Math.min(tMax(), Math.max(tMin(), t));
   }
 
   function yToS(y) {
-    const s = ((mt + ph - y) / ph) * S_MAX;
-    return Math.min(S_MAX, Math.max(0, s));
+    const s = sMin() + ((chartLayout.mt + chartLayout.ph - y) / chartLayout.ph) * sSpan();
+    return Math.min(sMax(), Math.max(sMin(), s));
+  }
+
+  function axisLineX() {
+    return customAxis.xAllowNegative ? tToX(0) : chartLayout.ml;
+  }
+
+  function axisLineY() {
+    return customAxis.yAllowNegative ? sToY(0) : chartLayout.mt + chartLayout.ph;
   }
 
   function snapChartXToTimeGrid(x) {
-    const xP = Math.min(ml + pw, Math.max(ml, x));
+    const xP = Math.min(chartLayout.ml + chartLayout.pw, Math.max(chartLayout.ml, x));
     const tRaw = xToT(xP);
-    const tGrid = Math.round(tRaw / TIME_AXIS_STEP) * TIME_AXIS_STEP;
-    const tSn = Math.min(T_MAX, Math.max(0, tGrid));
+    const tGrid = Math.round(tRaw);
+    const tSn = Math.min(tMax(), Math.max(tMin(), tGrid));
     const xGrid = tToX(tSn);
     if (Math.abs(xGrid - xP) <= CHART_GRID_SNAP_PX) return xGrid;
     return xP;
   }
 
   function snapChartYToValueGrid(y) {
-    const yP = Math.min(mt + ph, Math.max(mt, y));
+    const yP = Math.min(
+      chartLayout.mt + chartLayout.ph,
+      Math.max(chartLayout.mt, y)
+    );
     const sRaw = yToS(yP);
-    const sSn = Math.min(S_MAX, Math.max(0, Math.round(sRaw)));
+    const sSn = Math.min(sMax(), Math.max(sMin(), Math.round(sRaw)));
     const yGrid = sToY(sSn);
     if (Math.abs(yGrid - yP) <= CHART_GRID_SNAP_PX) return yGrid;
     return yP;
@@ -668,17 +1257,445 @@
     return unit ? num + " " + unit : num;
   }
 
+  function tToDisplayValue(t) {
+    return t * customAxis.xStep;
+  }
+
+  function sToDisplayValue(s) {
+    return s * customAxis.yStep;
+  }
+
+  function displayValueToT(raw) {
+    if (customAxis.xStep <= 0) return NaN;
+    const n = parseDecimalCs(raw);
+    if (!Number.isFinite(n)) return NaN;
+    return Math.min(tMax(), Math.max(tMin(), n / customAxis.xStep));
+  }
+
+  function displayValueToS(raw) {
+    if (customAxis.yStep <= 0) return NaN;
+    const n = parseDecimalCs(raw);
+    if (!Number.isFinite(n)) return NaN;
+    return Math.min(sMax(), Math.max(sMin(), n / customAxis.yStep));
+  }
+
+  function formatTableCellValue(value) {
+    return formatDecimalCs(value);
+  }
+
+  function formatPointCoordsLabel(t, s) {
+    const xVal = formatTableCellValue(tToDisplayValue(t));
+    const yVal = formatTableCellValue(sToDisplayValue(s));
+    const xPart = customAxis.xUnit ? xVal + " " + customAxis.xUnit : xVal;
+    const yPart = customAxis.yUnit ? yVal + " " + customAxis.yUnit : yVal;
+    return "(" + xPart + "; " + yPart + ")";
+  }
+
+  function createPointCoordLabelGroup() {
+    const NS = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "point-coord-label");
+    g.setAttribute("pointer-events", "none");
+    g.style.display = "none";
+
+    const bg = document.createElementNS(NS, "rect");
+    bg.setAttribute("class", "point-coord-label__bg");
+    bg.setAttribute("rx", "6");
+    bg.setAttribute("ry", "6");
+    bg.setAttribute("fill", "rgba(255,255,255,0.95)");
+    bg.setAttribute("stroke", "#1e6bb8");
+    bg.setAttribute("stroke-width", "1");
+
+    const text = document.createElementNS(NS, "text");
+    text.setAttribute("class", "point-coord-label__text");
+    applyChartLabelFont(text);
+    text.setAttribute("font-size", "11");
+    text.setAttribute("fill", "#1e6bb8");
+
+    g.appendChild(bg);
+    g.appendChild(text);
+    return g;
+  }
+
+  function updatePointCoordLabel(t, s, cx, cy) {
+    if (!pointCoordLabelGroup) return;
+
+    const label = formatPointCoordsLabel(t, s);
+    const textEl = pointCoordLabelGroup.querySelector(".point-coord-label__text");
+    const bgEl = pointCoordLabelGroup.querySelector(".point-coord-label__bg");
+    if (!textEl || !bgEl) return;
+
+    const fontSize = 11;
+    const padX = 6;
+    const padY = 4;
+    const textW = measureTextWidth(label, fontSize);
+    const textH = fontSize + 2;
+    const boxW = textW + padX * 2;
+    const boxH = textH + padY * 2;
+
+    let boxX = cx + CROSS_HALF + 8;
+    let boxY = cy - CROSS_HALF - 8 - boxH;
+
+    const minX = chartLayout.ml + 2;
+    const maxX = chartLayout.ml + chartLayout.pw - boxW - 2;
+    const minY = chartLayout.mt + 2;
+    const maxY = chartLayout.mt + chartLayout.ph - boxH - 2;
+    boxX = Math.min(maxX, Math.max(minX, boxX));
+    boxY = Math.min(maxY, Math.max(minY, boxY));
+
+    textEl.textContent = label;
+    textEl.setAttribute("x", String(boxX + padX));
+    textEl.setAttribute("y", String(boxY + padY + fontSize - 1));
+    bgEl.setAttribute("x", String(boxX));
+    bgEl.setAttribute("y", String(boxY));
+    bgEl.setAttribute("width", String(boxW));
+    bgEl.setAttribute("height", String(boxH));
+    pointCoordLabelGroup.style.display = "";
+  }
+
+  function hidePointCoordLabel() {
+    if (pointCoordLabelGroup) pointCoordLabelGroup.style.display = "none";
+  }
+
+  function axisRowLabel(axisName, unit) {
+    const name = (axisName || "").trim();
+    const u = (unit || "").trim();
+    if (name && u) return name + " (" + u + ")";
+    return name || u || "—";
+  }
+
+  function desiredTableColumnCount() {
+    const g = activeGraph();
+    return Math.max(
+      DEFAULT_TABLE_COLUMN_COUNT,
+      g.tableColumnCount,
+      g.points.length + 1
+    );
+  }
+
+  function updateTableModeUI() {
+    pointsTableSection.hidden = !tableInputMode;
+    btnTableInput.setAttribute("aria-pressed", tableInputMode ? "true" : "false");
+    btnTableInput.classList.toggle("fit-curve-active", tableInputMode);
+    if (!tableInputMode) {
+      hideTableMathKeypad();
+    }
+  }
+
+  function applyTableInputKeypadMode(input) {
+    input.readOnly = true;
+    input.inputMode = "none";
+  }
+
+  function isTableFieldInput(el) {
+    return (
+      el instanceof HTMLInputElement &&
+      (el.classList.contains("points-table-x") || el.classList.contains("points-table-y"))
+    );
+  }
+
+  function axisMinDisplayValue(axis) {
+    if (axis === "x") {
+      return tMin() * customAxis.xStep;
+    }
+    return sMin() * customAxis.yStep;
+  }
+
+  function axisMaxDisplayValue(axis) {
+    if (axis === "x") {
+      return tMax() * customAxis.xStep;
+    }
+    return sMax() * customAxis.yStep;
+  }
+
+  function formatAxisMaxLabel(axis) {
+    const max = axisMaxDisplayValue(axis);
+    const unit = axis === "x" ? customAxis.xUnit : customAxis.yUnit;
+    const num = formatDecimalCs(max);
+    return unit ? num + " " + unit : num;
+  }
+
+  function formatAxisMinLabel(axis) {
+    const min = axisMinDisplayValue(axis);
+    const unit = axis === "x" ? customAxis.xUnit : customAxis.yUnit;
+    const num = formatDecimalCs(min);
+    return unit ? num + " " + unit : num;
+  }
+
+  function validateTableKeypadValue() {
+    const raw = tableKeypadDraft.trim();
+    if (raw === "") {
+      return { ok: true };
+    }
+
+    const n = parseDecimalCs(raw);
+    if (!Number.isFinite(n)) {
+      return { ok: false, message: "Zadej platné číslo." };
+    }
+
+    const axis = tableKeypadTarget?.classList.contains("points-table-x") ? "x" : "y";
+    const min = axisMinDisplayValue(axis);
+    const max = axisMaxDisplayValue(axis);
+    if (n < min - 1e-9) {
+      return {
+        ok: false,
+        message: "Hodnota nesmí být menší než " + formatAxisMinLabel(axis) + ".",
+      };
+    }
+    if (n > max + 1e-9) {
+      return {
+        ok: false,
+        message: "Hodnota nesmí být větší než " + formatAxisMaxLabel(axis) + ".",
+      };
+    }
+
+    return { ok: true };
+  }
+
+  function clearTableKeypadError() {
+    if (tableKeypadError) {
+      tableKeypadError.hidden = true;
+      tableKeypadError.textContent = "";
+    }
+    if (tableKeypadDisplay) {
+      tableKeypadDisplay.classList.remove("is-invalid");
+    }
+  }
+
+  function showTableKeypadError(message) {
+    if (tableKeypadError) {
+      tableKeypadError.hidden = false;
+      tableKeypadError.textContent = message;
+    }
+    if (tableKeypadDisplay) {
+      tableKeypadDisplay.classList.add("is-invalid");
+    }
+  }
+
+  function updateTableKeypadValidation() {
+    const result = validateTableKeypadValue();
+    if (!result.ok && tableKeypadDraft.trim() !== "") {
+      showTableKeypadError(result.message);
+      return;
+    }
+    clearTableKeypadError();
+  }
+
+  function updateTableKeypadDisplay() {
+    if (tableKeypadDisplay) {
+      tableKeypadDisplay.textContent = tableKeypadDraft;
+    }
+    updateTableKeypadValidation();
+  }
+
+  function showTableMathKeypad(input) {
+    if (!tableKeypadOverlay || !tableInputMode) return;
+
+    tableKeypadTarget = input;
+    tableKeypadDraft = input.value;
+    clearTableKeypadError();
+    if (tableKeypadTitle) {
+      tableKeypadTitle.textContent = input.getAttribute("aria-label") || "Hodnota";
+    }
+    updateTableKeypadDisplay();
+    tableKeypadOverlay.hidden = false;
+    input.blur();
+  }
+
+  function hideTableMathKeypad() {
+    tableKeypadTarget = null;
+    tableKeypadDraft = "";
+    clearTableKeypadError();
+    if (tableKeypadOverlay) tableKeypadOverlay.hidden = true;
+    if (tableKeypadDisplay) tableKeypadDisplay.textContent = "";
+  }
+
+  function insertIntoTableKeypadDraft(value) {
+    tableKeypadDraft += value;
+    updateTableKeypadDisplay();
+  }
+
+  function backspaceTableKeypadDraft() {
+    tableKeypadDraft = tableKeypadDraft.slice(0, -1);
+    updateTableKeypadDisplay();
+  }
+
+  function confirmTableKeypad() {
+    const input = tableKeypadTarget;
+    if (!input) return;
+
+    const result = validateTableKeypadValue();
+    if (!result.ok) {
+      showTableKeypadError(result.message);
+      return;
+    }
+
+    input.value = tableKeypadDraft;
+    hideTableMathKeypad();
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function handleTableMathKeypadClick(event) {
+    const key = event.currentTarget;
+    if (!(key instanceof HTMLButtonElement) || key.disabled) return;
+
+    const action = key.dataset.action;
+    const value = key.dataset.value;
+
+    if (action === "backspace") {
+      backspaceTableKeypadDraft();
+      return;
+    }
+
+    if (value) {
+      insertIntoTableKeypadDraft(value);
+    }
+  }
+
+  function isTableInputFocused() {
+    if (tableKeypadTarget) return true;
+    const active = document.activeElement;
+    return (
+      tableInputMode &&
+      pointsTableBody &&
+      active instanceof HTMLInputElement &&
+      pointsTableBody.contains(active)
+    );
+  }
+
+  function renderPointsTable() {
+    if (!tableInputMode || !pointsTableBody) return;
+
+    const g = activeGraph();
+    g.tableColumnCount = desiredTableColumnCount();
+    pointsTableBody.innerHTML = "";
+
+    const xLabel = axisRowLabel(customAxis.xName, customAxis.xUnit);
+    const yLabel = axisRowLabel(customAxis.yName, customAxis.yUnit);
+
+    const xRow = document.createElement("tr");
+    const xHead = document.createElement("th");
+    xHead.scope = "row";
+    xHead.textContent = xLabel;
+    xRow.appendChild(xHead);
+
+    const yRow = document.createElement("tr");
+    const yHead = document.createElement("th");
+    yHead.scope = "row";
+    yHead.textContent = yLabel;
+    yRow.appendChild(yHead);
+
+    for (let i = 0; i < g.tableColumnCount; i++) {
+      const p = g.points[i];
+      const xVal = p ? formatTableCellValue(tToDisplayValue(p.t)) : "";
+      const yVal = p ? formatTableCellValue(sToDisplayValue(p.s)) : "";
+
+      const xCell = document.createElement("td");
+      const xInput = document.createElement("input");
+      xInput.type = "text";
+      xInput.className = "points-table-x";
+      xInput.autocomplete = "off";
+      applyTableInputKeypadMode(xInput);
+      xInput.value = xVal;
+      xInput.setAttribute("aria-label", xLabel + ", bod " + (i + 1));
+      xCell.appendChild(xInput);
+      xRow.appendChild(xCell);
+
+      const yCell = document.createElement("td");
+      const yInput = document.createElement("input");
+      yInput.type = "text";
+      yInput.className = "points-table-y";
+      yInput.autocomplete = "off";
+      applyTableInputKeypadMode(yInput);
+      yInput.value = yVal;
+      yInput.setAttribute("aria-label", yLabel + ", bod " + (i + 1));
+      yCell.appendChild(yInput);
+      yRow.appendChild(yCell);
+
+      function handleTableCellChange() {
+        if (tableSyncInProgress) return;
+        const columnCountBefore = pointsTableBody.querySelectorAll(".points-table-x").length;
+        syncPointsFromTable();
+        if (desiredTableColumnCount() > columnCountBefore) {
+          renderPointsTable();
+        }
+        redrawChart({ skipTable: true });
+      }
+
+      xInput.addEventListener("change", handleTableCellChange);
+      yInput.addEventListener("change", handleTableCellChange);
+    }
+
+    pointsTableBody.appendChild(xRow);
+    pointsTableBody.appendChild(yRow);
+  }
+
+  function syncPointsFromTable() {
+    if (!pointsTableBody) return;
+
+    const xInputs = pointsTableBody.querySelectorAll(".points-table-x");
+    const yInputs = pointsTableBody.querySelectorAll(".points-table-y");
+    const newPoints = [];
+
+    for (let i = 0; i < xInputs.length; i++) {
+      const xRaw = xInputs[i].value;
+      const yRaw = yInputs[i] ? yInputs[i].value : "";
+      const xEmpty = String(xRaw).trim() === "";
+      const yEmpty = String(yRaw).trim() === "";
+      if (xEmpty && yEmpty) continue;
+      if (xEmpty || yEmpty) continue;
+
+      const t = displayValueToT(xRaw);
+      const s = displayValueToS(yRaw);
+      if (!Number.isFinite(t) || !Number.isFinite(s)) continue;
+      newPoints.push({ t, s });
+    }
+
+    const g = activeGraph();
+    g.points.length = 0;
+    newPoints.forEach(function (p) {
+      g.points.push(p);
+    });
+    sortPointsArr(g.points);
+    g.tableColumnCount = Math.max(g.tableColumnCount, g.points.length + 1);
+  }
+
+  function customAxisDivisionsPositive(raw, fallback) {
+    const normalized = String(raw ?? "")
+      .trim()
+      .replace(/\s/g, "")
+      .replace(",", ".");
+    const n = Number(normalized);
+    if (!Number.isFinite(n)) return fallback;
+    const rounded = Math.round(n);
+    if (rounded < CUSTOM_DIV_MIN) return CUSTOM_DIV_MIN;
+    if (rounded > CUSTOM_DIV_MAX) return CUSTOM_DIV_MAX;
+    return rounded;
+  }
+
   function syncCustomAxisFromInputs(options) {
     const formatInputs = !options || options.formatInputs !== false;
     customAxis.xName = (customXName.value || "Osa X").trim() || "Osa X";
     customAxis.xUnit = (customXUnit.value || "").trim();
     customAxis.xStep = customAxisStepPositive(customXStep.value, customAxis.xStep);
+    customAxis.xDivisions = customAxisDivisionsPositive(
+      customXDivisions.value,
+      customAxis.xDivisions
+    );
     customAxis.yName = (customYName.value || "Osa Y").trim() || "Osa Y";
     customAxis.yUnit = (customYUnit.value || "").trim();
     customAxis.yStep = customAxisStepPositive(customYStep.value, customAxis.yStep);
+    customAxis.yDivisions = customAxisDivisionsPositive(
+      customYDivisions.value,
+      customAxis.yDivisions
+    );
+    customAxis.xAllowNegative = customXAllowNegative.checked;
+    customAxis.yAllowNegative = customYAllowNegative.checked;
     if (formatInputs) {
       customXStep.value = formatDecimalCs(customAxis.xStep);
       customYStep.value = formatDecimalCs(customAxis.yStep);
+      customXDivisions.value = String(customAxis.xDivisions);
+      customYDivisions.value = String(customAxis.yDivisions);
     }
   }
 
@@ -690,6 +1707,17 @@
     );
     customAxis[axisKey] = next;
     input.value = formatDecimalCs(next);
+    redrawChart();
+  }
+
+  function stepCustomAxisDivisionsInput(input, axisKey, direction) {
+    const current = customAxisDivisionsPositive(input.value, customAxis[axisKey]);
+    const next = Math.min(
+      CUSTOM_DIV_MAX,
+      Math.max(CUSTOM_DIV_MIN, current + direction)
+    );
+    customAxis[axisKey] = next;
+    input.value = String(next);
     redrawChart();
   }
 
@@ -710,43 +1738,167 @@
     }
   }
 
-  function sortPointsArr(arr) {
-    if (!arr.length) return;
-    for (let i = 0; i < arr.length; i++) {
-      arr[i].t = Math.min(T_MAX, Math.max(0, arr[i].t));
-      arr[i].s = Math.min(S_MAX, Math.max(0, arr[i].s));
+  function bindCustomDivisionsSpinner(input, axisKey) {
+    const wrap = input.closest(".custom-step-input");
+    if (!wrap) return;
+    const up = wrap.querySelector(".custom-step-up");
+    const down = wrap.querySelector(".custom-step-down");
+    if (up) {
+      up.addEventListener("click", function () {
+        stepCustomAxisDivisionsInput(input, axisKey, 1);
+      });
+    }
+    if (down) {
+      down.addEventListener("click", function () {
+        stepCustomAxisDivisionsInput(input, axisKey, -1);
+      });
     }
   }
 
-  function wouldRejectNewPoint(targetArr, t, val) {
-    return targetArr.some(function (p) {
-      const dx = (p.t - t) / T_MAX;
-      const dy = (p.s - val) / S_MAX;
+  function sortPointsArr(arr) {
+    if (!arr.length) return;
+    for (let i = 0; i < arr.length; i++) {
+      arr[i].t = Math.min(tMax(), Math.max(tMin(), arr[i].t));
+      arr[i].s = Math.min(sMax(), Math.max(sMin(), arr[i].s));
+    }
+  }
+
+  function wouldRejectNewPoint(targetArr, t, val, ignoreIndex) {
+    return targetArr.some(function (p, i) {
+      if (ignoreIndex != null && i === ignoreIndex) return false;
+      const dx = (p.t - t) / tSpan();
+      const dy = (p.s - val) / sSpan();
       return dx * dx + dy * dy < 0.02 * 0.02;
     });
   }
 
   function finalCoordsAfterHypotheticalAdd(targetArr, t, val) {
     return {
-      t: Math.min(T_MAX, Math.max(0, t)),
-      s: Math.min(S_MAX, Math.max(0, val)),
+      t: Math.min(tMax(), Math.max(tMin(), t)),
+      s: Math.min(sMax(), Math.max(sMin(), val)),
     };
   }
 
-  function addPointAtCoords(x, y) {
+  function plotCoordsFromEvent(ev) {
+    const { x, y } = chartCoordsFromEvent(ev);
+    if (
+      x < chartLayout.ml ||
+      x > chartLayout.ml + chartLayout.pw ||
+      y < chartLayout.mt ||
+      y > chartLayout.mt + chartLayout.ph
+    ) {
+      return null;
+    }
     const snapped = snapChartXYToGrid(x, y);
-    const t = xToT(snapped.x);
-    const val = yToS(snapped.y);
-    if (wouldRejectNewPoint(points, t, val)) return false;
-    points.push({ t, s: val });
-    sortPointsArr(points);
-    hideChartClickPreview();
-    redrawChart();
-    return true;
+    return finalCoordsAfterHypotheticalAdd(
+      activePoints(),
+      xToT(snapped.x),
+      yToS(snapped.y)
+    );
   }
 
-  function pointsSortedForCurve() {
-    const copy = points.map(function (p) {
+  function showHeldPointPreview(t, s) {
+    if (!chartClickPreviewGroup) return;
+    const cx = tToX(t);
+    const cy = sToY(s);
+    setCrossMarkerPosition(chartClickPreviewGroup, cx, cy);
+    chartClickPreviewGroup.style.display = "";
+    updatePointCoordLabel(t, s, cx, cy);
+  }
+
+  function setHeldMarkerVisible(graphIndex, index, visible) {
+    const marker = chartEl.querySelector(
+      '.chart-cross-marker[data-graph-index="' +
+        graphIndex +
+        '"][data-index="' +
+        index +
+        '"]'
+    );
+    if (marker) marker.style.display = visible ? "" : "none";
+  }
+
+  function startPointHold(session) {
+    pointHold = session;
+    chartEl.classList.add("is-holding-point");
+    showHeldPointPreview(session.t, session.s);
+    if (
+      session.mode === "existing" &&
+      session.index != null &&
+      session.graphIndex != null
+    ) {
+      setHeldMarkerVisible(session.graphIndex, session.index, false);
+    }
+    document.addEventListener("pointermove", onPointHoldMove);
+    document.addEventListener("pointerup", onPointHoldUp);
+    document.addEventListener("pointercancel", onPointHoldUp);
+  }
+
+  function endPointHold() {
+    if (
+      pointHold &&
+      pointHold.mode === "existing" &&
+      pointHold.index != null &&
+      pointHold.graphIndex != null
+    ) {
+      setHeldMarkerVisible(pointHold.graphIndex, pointHold.index, true);
+    }
+    pointHold = null;
+    chartEl.classList.remove("is-holding-point");
+    hideChartClickPreview();
+    hidePointCoordLabel();
+    document.removeEventListener("pointermove", onPointHoldMove);
+    document.removeEventListener("pointerup", onPointHoldUp);
+    document.removeEventListener("pointercancel", onPointHoldUp);
+  }
+
+  function onPointHoldMove(ev) {
+    if (!pointHold) return;
+    ev.preventDefault();
+    const coords = plotCoordsFromEvent(ev);
+    if (!coords) return;
+    pointHold.t = coords.t;
+    pointHold.s = coords.s;
+    showHeldPointPreview(pointHold.t, pointHold.s);
+  }
+
+  function onPointHoldUp(ev) {
+    if (!pointHold) return;
+
+    const coords = plotCoordsFromEvent(ev) || {
+      t: pointHold.t,
+      s: pointHold.s,
+    };
+    const hold = pointHold;
+    endPointHold();
+
+    const graphIndex = hold.graphIndex != null ? hold.graphIndex : activeGraphIndex;
+    const pts = graphs[graphIndex].points;
+
+    if (hold.mode === "new") {
+      if (
+        !tableInputMode &&
+        !wouldRejectNewPoint(pts, coords.t, coords.s)
+      ) {
+        pts.push({ t: coords.t, s: coords.s });
+        sortPointsArr(pts);
+      }
+    } else if (hold.mode === "existing" && hold.index != null) {
+      const p = pts[hold.index];
+      if (
+        p &&
+        !wouldRejectNewPoint(pts, coords.t, coords.s, hold.index)
+      ) {
+        p.t = coords.t;
+        p.s = coords.s;
+        sortPointsArr(pts);
+      }
+    }
+
+    redrawChart();
+  }
+
+  function pointsSortedForCurve(pts) {
+    const copy = pts.map(function (p) {
       return { t: p.t, s: p.s };
     });
     copy.sort(function (a, b) {
@@ -855,14 +2007,14 @@
     };
   }
 
-  function fittedCurvePathData() {
-    const pts = pointsSortedForCurve();
-    if (pts.length < 2) return "";
+  function fittedCurvePathData(pts) {
+    const sorted = pointsSortedForCurve(pts);
+    if (sorted.length < 2) return "";
 
-    const xs = pts.map(function (p) {
+    const xs = sorted.map(function (p) {
       return p.t;
     });
-    const ys = pts.map(function (p) {
+    const ys = sorted.map(function (p) {
       return p.s;
     });
     const spline = buildNaturalCubicSpline(xs, ys);
@@ -875,22 +2027,22 @@
 
     for (let i = 0; i <= steps; i++) {
       const t = t0 + (i / steps) * (t1 - t0);
-      const s = Math.min(S_MAX, Math.max(0, spline.eval(t)));
+      const s = Math.min(sMax(), Math.max(sMin(), spline.eval(t)));
       parts.push(tToX(t).toFixed(2) + "," + sToY(s).toFixed(2));
     }
 
     return "M " + parts.join(" L ");
   }
 
-  function drawFittedCurve(svg) {
-    const d = fittedCurvePathData();
+  function drawFittedCurve(svg, pts, color) {
+    const d = fittedCurvePathData(pts);
     if (!d) return;
 
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("class", "fitted-curve");
     path.setAttribute("d", d);
     path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#111");
+    path.setAttribute("stroke", color);
     path.setAttribute("stroke-width", "2.5");
     path.setAttribute("stroke-linejoin", "round");
     path.setAttribute("stroke-linecap", "round");
@@ -899,12 +2051,15 @@
   }
 
   function updateFitCurveButton() {
-    const canFit = points.length >= 2;
+    const g = activeGraph();
+    const canFit = g.points.length >= 2;
     btnFitCurve.disabled = !canFit;
-    fitCurveHint.hidden = canFit;
-    btnFitCurve.setAttribute("aria-pressed", showFittedCurve && canFit ? "true" : "false");
-    btnFitCurve.classList.toggle("fit-curve-active", showFittedCurve && canFit);
-    if (!canFit) showFittedCurve = false;
+    btnFitCurve.setAttribute(
+      "aria-pressed",
+      g.showFittedCurve && canFit ? "true" : "false"
+    );
+    btnFitCurve.classList.toggle("fit-curve-active", g.showFittedCurve && canFit);
+    if (!canFit) g.showFittedCurve = false;
   }
 
   function sanitizeFilenamePart(value) {
@@ -959,8 +2114,8 @@
     const bg = document.createElementNS(NS, "rect");
     bg.setAttribute("x", "0");
     bg.setAttribute("y", "0");
-    bg.setAttribute("width", String(W));
-    bg.setAttribute("height", String(H));
+    bg.setAttribute("width", String(chartLayout.W));
+    bg.setAttribute("height", String(chartLayout.H));
     bg.setAttribute("fill", "#ffffff");
     clone.insertBefore(bg, clone.firstChild);
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
@@ -968,21 +2123,21 @@
     const svgString = new XMLSerializer().serializeToString(clone);
     const scale = 2;
     const canvas = document.createElement("canvas");
-    canvas.width = W * scale;
-    canvas.height = H * scale;
+    canvas.width = chartLayout.W * scale;
+    canvas.height = chartLayout.H * scale;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     ctx.scale(scale, scale);
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, chartLayout.W, chartLayout.H);
 
     const img = new Image();
     const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
 
     img.onload = function () {
-      ctx.drawImage(img, 0, 0, W, H);
+      ctx.drawImage(img, 0, 0, chartLayout.W, chartLayout.H);
       URL.revokeObjectURL(url);
       canvas.toBlob(function (pngBlob) {
         if (!pngBlob) return;
@@ -1020,24 +2175,24 @@
     g.setAttribute("class", "grid");
     g.setAttribute("pointer-events", "none");
 
-    for (let t = 0; t <= T_MAX; t += TIME_AXIS_STEP) {
+    for (let t = Math.ceil(tMin()); t <= Math.floor(tMax()); t++) {
       const x = tToX(t);
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
       line.setAttribute("x1", x);
       line.setAttribute("x2", x);
-      line.setAttribute("y1", mt);
-      line.setAttribute("y2", mt + ph);
+      line.setAttribute("y1", chartLayout.mt);
+      line.setAttribute("y2", chartLayout.mt + chartLayout.ph);
       line.setAttribute("stroke", "var(--grid)");
       line.setAttribute("stroke-width", "1");
       line.setAttribute("stroke-dasharray", "3 5");
       g.appendChild(line);
     }
 
-    for (let si = 0; si <= S_MAX; si++) {
+    for (let si = Math.ceil(sMin()); si <= Math.floor(sMax()); si++) {
       const y = sToY(si);
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", ml);
-      line.setAttribute("x2", ml + pw);
+      line.setAttribute("x1", chartLayout.ml);
+      line.setAttribute("x2", chartLayout.ml + chartLayout.pw);
       line.setAttribute("y1", y);
       line.setAttribute("y2", y);
       line.setAttribute("stroke", "var(--grid)");
@@ -1054,37 +2209,41 @@
     const ax = document.createElementNS("http://www.w3.org/2000/svg", "g");
     ax.setAttribute("pointer-events", "none");
 
+    const yAxisX = axisLineX();
+    const xAxisY = axisLineY();
+
     const yAxis = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    yAxis.setAttribute("x1", ml);
-    yAxis.setAttribute("y1", mt + ph);
-    yAxis.setAttribute("x2", ml);
-    yAxis.setAttribute("y2", mt - 4);
+    yAxis.setAttribute("x1", yAxisX);
+    yAxis.setAttribute("y1", chartLayout.mt + chartLayout.ph);
+    yAxis.setAttribute("x2", yAxisX);
+    yAxis.setAttribute("y2", chartLayout.mt - 4);
     yAxis.setAttribute("stroke", axisColor);
     yAxis.setAttribute("stroke-width", "2");
     yAxis.setAttribute("marker-end", "url(#arrowBlue)");
     ax.appendChild(yAxis);
 
     const xAxis = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    xAxis.setAttribute("x1", ml);
-    xAxis.setAttribute("y1", mt + ph);
-    xAxis.setAttribute("x2", ml + pw + 6);
-    xAxis.setAttribute("y2", mt + ph);
+    xAxis.setAttribute("x1", chartLayout.ml);
+    xAxis.setAttribute("y1", xAxisY);
+    xAxis.setAttribute("x2", chartLayout.ml + chartLayout.pw + 6);
+    xAxis.setAttribute("y2", xAxisY);
     xAxis.setAttribute("stroke", axisColor);
     xAxis.setAttribute("stroke-width", "2");
     xAxis.setAttribute("marker-end", "url(#arrowBlue)");
     ax.appendChild(xAxis);
 
     const xl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    xl.setAttribute("x", ml + pw / 2);
-    xl.setAttribute("y", H - 6);
+    xl.setAttribute("x", chartLayout.ml + chartLayout.pw / 2);
+    xl.setAttribute("y", chartLayout.H - 6);
     xl.setAttribute("text-anchor", "middle");
     xl.setAttribute("fill", axisColor);
     xl.setAttribute("font-size", "14");
+    applyChartLabelFont(xl);
     xl.textContent = customAxis.xName;
     ax.appendChild(xl);
 
-    const yAxisLabelCy = (mt - 4 + mt + ph) / 2;
-    const yAxisLabelX = 16;
+    const yAxisLabelCy = (chartLayout.mt - 4 + chartLayout.mt + chartLayout.ph) / 2;
+    const yAxisLabelX = chartLayout.yAxisLabelX;
     const yl = document.createElementNS("http://www.w3.org/2000/svg", "text");
     yl.setAttribute("x", String(yAxisLabelX));
     yl.setAttribute("y", String(yAxisLabelCy));
@@ -1092,6 +2251,7 @@
     yl.setAttribute("dominant-baseline", "middle");
     yl.setAttribute("fill", axisColor);
     yl.setAttribute("font-size", "14");
+    applyChartLabelFont(yl);
     yl.setAttribute(
       "transform",
       "rotate(-90 " + yAxisLabelX + " " + yAxisLabelCy + ")"
@@ -1099,40 +2259,55 @@
     yl.textContent = customAxis.yName;
     ax.appendChild(yl);
 
-    for (let t = 0; t <= T_MAX; t += TIME_AXIS_STEP) {
+    let maxXTickW = 0;
+    for (let t = Math.ceil(tMin()); t <= Math.floor(tMax()); t++) {
+      const lab = formatAxisTickValue(t * customAxis.xStep, customAxis.xUnit);
+      maxXTickW = Math.max(maxXTickW, measureTextWidth(lab, TICK_FONT_SIZE));
+    }
+    const xTickSpacing = chartLayout.pw / Math.max(1, Math.floor(tMax()) - Math.ceil(tMin()));
+    const xLabelEvery = Math.max(
+      1,
+      Math.ceil((maxXTickW + 6) / Math.max(1, xTickSpacing))
+    );
+
+    for (let t = Math.ceil(tMin()); t <= Math.floor(tMax()); t++) {
       const x = tToX(t);
       const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
       tick.setAttribute("x1", x);
       tick.setAttribute("x2", x);
-      tick.setAttribute("y1", mt + ph);
-      tick.setAttribute("y2", mt + ph + 6);
+      tick.setAttribute("y1", xAxisY);
+      tick.setAttribute("y2", xAxisY + 6);
       tick.setAttribute("stroke", axisColor);
       ax.appendChild(tick);
+      const tIndex = t - Math.ceil(tMin());
+      if (tIndex % xLabelEvery !== 0 && t !== Math.floor(tMax())) continue;
       const lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
       lab.setAttribute("x", x);
-      lab.setAttribute("y", mt + ph + 22);
+      lab.setAttribute("y", xAxisY + 22);
       lab.setAttribute("text-anchor", "middle");
       lab.setAttribute("font-size", "11");
       lab.setAttribute("fill", "#444");
+      applyChartLabelFont(lab);
       lab.textContent = formatAxisTickValue(t * customAxis.xStep, customAxis.xUnit);
       ax.appendChild(lab);
     }
 
-    for (let si = 0; si <= S_MAX; si++) {
+    for (let si = Math.ceil(sMin()); si <= Math.floor(sMax()); si++) {
       const y = sToY(si);
       const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      tick.setAttribute("x1", ml - 6);
-      tick.setAttribute("x2", ml);
+      tick.setAttribute("x1", yAxisX - 6);
+      tick.setAttribute("x2", yAxisX);
       tick.setAttribute("y1", y);
       tick.setAttribute("y2", y);
       tick.setAttribute("stroke", axisColor);
       ax.appendChild(tick);
       const lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      lab.setAttribute("x", ml - 10);
+      lab.setAttribute("x", yAxisX - 10);
       lab.setAttribute("y", y + 4);
       lab.setAttribute("text-anchor", "end");
       lab.setAttribute("font-size", "11");
       lab.setAttribute("fill", "#444");
+      applyChartLabelFont(lab);
       lab.textContent = formatAxisTickValue(si * customAxis.yStep, customAxis.yUnit);
       ax.appendChild(lab);
     }
@@ -1140,40 +2315,78 @@
     svg.appendChild(ax);
   }
 
-  function redrawChart() {
+  function redrawChart(options) {
+    const skipTable = options && options.skipTable;
+    computeChartLayout();
     chartEl.innerHTML = "";
     buildDefs(chartEl);
-    drawGrid(chartEl);
-    drawAxes(chartEl);
 
-    sortPointsArr(points);
+    plotBodyEl = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    plotBodyEl.setAttribute("class", "plot-body");
 
-    if (showFittedCurve && points.length >= 2) {
-      drawFittedCurve(chartEl);
-    }
+    drawGrid(plotBodyEl);
+    drawAxes(plotBodyEl);
+
+    graphs.forEach(function (graph, graphIdx) {
+      sortPointsArr(graph.points);
+      if (graph.showFittedCurve && graph.points.length >= 2) {
+        drawFittedCurve(plotBodyEl, graph.points, graphColor(graphIdx));
+      }
+    });
 
     const handlesLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
     handlesLayer.setAttribute("class", "handles");
 
-    points.forEach(function (p, idx) {
-      const marker = createCrossMarker(tToX(p.t), sToY(p.s));
-      marker.style.cursor = "grab";
-      marker.setAttribute("data-index", String(idx));
-      marker.dataset.index = String(idx);
-      handlesLayer.appendChild(marker);
+    graphs.forEach(function (graph, graphIdx) {
+      const color = graphColor(graphIdx);
+      const isActive = graphIdx === activeGraphIndex;
+
+      graph.points.forEach(function (p, idx) {
+        const cx = tToX(p.t);
+        const cy = sToY(p.s);
+        const marker = createCrossMarker(cx, cy, { stroke: color });
+        if (isActive) {
+          marker.style.cursor = "grab";
+        } else {
+          marker.style.pointerEvents = "none";
+        }
+        marker.setAttribute("data-index", String(idx));
+        marker.setAttribute("data-graph-index", String(graphIdx));
+        marker.dataset.index = String(idx);
+        marker.dataset.graphIndex = String(graphIdx);
+        if (isActive) {
+          marker.addEventListener("pointerenter", function () {
+            if (pointHold) return;
+            updatePointCoordLabel(p.t, p.s, cx, cy);
+          });
+          marker.addEventListener("pointerleave", function () {
+            if (pointHold) return;
+            hidePointCoordLabel();
+          });
+        }
+        handlesLayer.appendChild(marker);
+      });
     });
-    chartEl.appendChild(handlesLayer);
+    plotBodyEl.appendChild(handlesLayer);
+    chartEl.appendChild(plotBodyEl);
 
     chartClickPreviewGroup = createCrossMarker(0, 0, {
-      stroke: "#1e6bb8",
+      stroke: graphColor(activeGraphIndex),
       dash: "4 3",
     });
     chartClickPreviewGroup.setAttribute("class", "chart-click-preview");
     chartClickPreviewGroup.setAttribute("pointer-events", "none");
     chartClickPreviewGroup.style.display = "none";
-    chartEl.appendChild(chartClickPreviewGroup);
+    plotBodyEl.appendChild(chartClickPreviewGroup);
+
+    pointCoordLabelGroup = createPointCoordLabelGroup();
+    plotBodyEl.appendChild(pointCoordLabelGroup);
 
     updateFitCurveButton();
+
+    if (tableInputMode && !skipTable && !isTableInputFocused()) {
+      renderPointsTable();
+    }
   }
 
   function clientXY(ev) {
@@ -1211,15 +2424,22 @@
 
   function hideChartClickPreview() {
     if (chartClickPreviewGroup) chartClickPreviewGroup.style.display = "none";
+    if (!pointHold) hidePointCoordLabel();
   }
 
   function updateChartClickPreviewFromEvent(ev) {
-    if (dragIdx >= 0) {
+    if (tableInputMode || pointHold) {
       hideChartClickPreview();
       return;
     }
+    const marker = markerFromEventTarget(ev.target);
+    if (marker) return;
     const { x, y } = chartCoordsFromEvent(ev);
-    const inPlot = x >= ml && x <= ml + pw && y >= mt && y <= mt + ph;
+    const inPlot =
+      x >= chartLayout.ml &&
+      x <= chartLayout.ml + chartLayout.pw &&
+      y >= chartLayout.mt &&
+      y <= chartLayout.mt + chartLayout.ph;
     if (!inPlot) {
       hideChartClickPreview();
       return;
@@ -1230,25 +2450,27 @@
     const t = xToT(snapped.x);
     const val = yToS(snapped.y);
 
-    if (wouldRejectNewPoint(points, t, val)) {
+    if (wouldRejectNewPoint(activePoints(), t, val)) {
       hideChartClickPreview();
       return;
     }
 
-    const fin = finalCoordsAfterHypotheticalAdd(points, t, val);
-    setCrossMarkerPosition(chartClickPreviewGroup, tToX(fin.t), sToY(fin.s));
+    const fin = finalCoordsAfterHypotheticalAdd(activePoints(), t, val);
+    const cx = tToX(fin.t);
+    const cy = sToY(fin.s);
+    setCrossMarkerPosition(chartClickPreviewGroup, cx, cy);
     chartClickPreviewGroup.style.display = "";
-  }
-
-  function tryAddPointAtEvent(ev) {
-    const { x, y } = chartCoordsFromEvent(ev);
-    if (x < ml || x > ml + pw || y < mt || y > mt + ph) return false;
-    return addPointAtCoords(x, y);
+    updatePointCoordLabel(fin.t, fin.s, cx, cy);
   }
 
   function isPlotPointerEvent(ev) {
     const { x, y } = chartCoordsFromEvent(ev);
-    return x >= ml && x <= ml + pw && y >= mt && y <= mt + ph;
+    return (
+      x >= chartLayout.ml &&
+      x <= chartLayout.ml + chartLayout.pw &&
+      y >= chartLayout.mt &&
+      y <= chartLayout.mt + chartLayout.ph
+    );
   }
 
   function handleChartPointerDown(ev) {
@@ -1257,54 +2479,39 @@
     const marker = markerFromEventTarget(ev.target);
     if (marker) {
       const idx = parseInt(marker.getAttribute("data-index"), 10);
-      if (idx === idx && idx >= 0) {
+      const graphIdx = parseInt(marker.getAttribute("data-graph-index"), 10);
+      if (
+        graphIdx === activeGraphIndex &&
+        idx === idx &&
+        idx >= 0 &&
+        activePoints()[idx]
+      ) {
         ev.preventDefault();
-        startMarkerDrag(idx, ev);
+        endPointHold();
+        const p = activePoints()[idx];
+        startPointHold({
+          mode: "existing",
+          index: idx,
+          graphIndex: graphIdx,
+          t: p.t,
+          s: p.s,
+        });
       }
       return;
     }
 
-    if (!isPlotPointerEvent(ev)) return;
+    if (!isPlotPointerEvent(ev) || tableInputMode) return;
     ev.preventDefault();
-    tryAddPointAtEvent(ev);
-  }
 
-  function applyDrag(ev) {
-    if (dragIdx < 0) return;
-    dragMoved = true;
-    const { x, y } = chartCoordsFromEvent(ev);
-    const t = xToT(snapChartXToTimeGrid(x));
-    const yAdj = snapChartYToValueGrid(y);
-    const p = points[dragIdx];
-    if (!p) return;
+    const coords = plotCoordsFromEvent(ev);
+    if (!coords || wouldRejectNewPoint(activePoints(), coords.t, coords.s)) return;
 
-    p.t = t;
-    p.s = yToS(yAdj);
-    sortPointsArr(points);
-    dragIdx = points.indexOf(p);
-    redrawChart();
-  }
-
-  function endDrag() {
-    dragIdx = -1;
-    document.removeEventListener("mousemove", applyDrag);
-    document.removeEventListener("mouseup", endDrag);
-    document.removeEventListener("touchmove", applyDrag);
-    document.removeEventListener("touchend", endDrag);
-    document.removeEventListener("touchcancel", endDrag);
-    if (dragMoved) redrawChart();
-    dragMoved = false;
-  }
-
-  function startMarkerDrag(idx, ev) {
-    dragMoved = false;
-    dragIdx = idx;
-    hideChartClickPreview();
-    document.addEventListener("mousemove", applyDrag);
-    document.addEventListener("mouseup", endDrag);
-    document.addEventListener("touchmove", applyDrag, { passive: false });
-    document.addEventListener("touchend", endDrag);
-    document.addEventListener("touchcancel", endDrag);
+    startPointHold({
+      mode: "new",
+      graphIndex: activeGraphIndex,
+      t: coords.t,
+      s: coords.s,
+    });
   }
 
   function markerFromEventTarget(target) {
@@ -1314,9 +2521,14 @@
         el.getAttribute &&
         el.getAttribute("class") &&
         el.getAttribute("class").indexOf("chart-cross-marker") >= 0 &&
-        el.getAttribute("data-index") != null
+        el.getAttribute("data-index") != null &&
+        el.getAttribute("data-graph-index") != null
       ) {
-        return el;
+        const graphIdx = parseInt(el.getAttribute("data-graph-index"), 10);
+        if (graphIdx === activeGraphIndex) {
+          return el;
+        }
+        return null;
       }
       el = el.parentNode;
     }
@@ -1330,30 +2542,39 @@
     if (raw === undefined || raw === null || raw === "") return;
     const idx = parseInt(raw, 10);
     if (idx !== idx || idx < 0) return;
-    points.splice(idx, 1);
+    activePoints().splice(idx, 1);
     redrawChart();
     ev.preventDefault();
   });
 
   function resetGraph() {
-    if (dragIdx >= 0) {
-      document.removeEventListener("mousemove", applyDrag);
-      document.removeEventListener("mouseup", endDrag);
-      document.removeEventListener("touchmove", applyDrag);
-      document.removeEventListener("touchend", endDrag);
-      document.removeEventListener("touchcancel", endDrag);
-    }
-    dragIdx = -1;
-    dragMoved = false;
-    points.length = 0;
-    showFittedCurve = false;
+    endPointHold();
+    const g = activeGraph();
+    g.points.length = 0;
+    g.showFittedCurve = false;
+    g.tableColumnCount = DEFAULT_TABLE_COLUMN_COUNT;
   }
 
   btnSave.addEventListener("click", saveChartAsImage);
   btnFitCurve.addEventListener("click", function () {
-    if (points.length < 2) return;
-    showFittedCurve = !showFittedCurve;
+    const g = activeGraph();
+    if (g.points.length < 2) return;
+    g.showFittedCurve = !g.showFittedCurve;
     redrawChart();
+  });
+  btnTableInput.addEventListener("click", function () {
+    tableInputMode = !tableInputMode;
+    updateTableModeUI();
+    if (tableInputMode) {
+      const g = activeGraph();
+      g.tableColumnCount = Math.max(DEFAULT_TABLE_COLUMN_COUNT, g.points.length + 1);
+      renderPointsTable();
+    }
+    redrawChart();
+  });
+  btnAddTableColumn.addEventListener("click", function () {
+    activeGraph().tableColumnCount += 1;
+    renderPointsTable();
   });
   btnReset.addEventListener("click", function () {
     resetGraph();
@@ -1385,24 +2606,78 @@
     });
   });
 
-  btnHelp.addEventListener("click", function () {
-    helpDialog.showModal();
-  });
-  helpDialogClose.addEventListener("click", function () {
-    helpDialog.close();
-  });
-  helpDialog.addEventListener("click", function (ev) {
-    if (ev.target === helpDialog) helpDialog.close();
+  [customXDivisions, customYDivisions].forEach(function (input) {
+    input.addEventListener("change", function () {
+      syncCustomAxisFromInputs();
+      redrawChart();
+    });
+    input.addEventListener("input", function () {
+      syncCustomAxisFromInputs({ formatInputs: false });
+      redrawChart();
+    });
+    input.addEventListener("blur", function () {
+      syncCustomAxisFromInputs();
+    });
   });
 
   bindCustomStepSpinner(customXStep, "xStep");
   bindCustomStepSpinner(customYStep, "yStep");
+  bindCustomDivisionsSpinner(customXDivisions, "xDivisions");
+  bindCustomDivisionsSpinner(customYDivisions, "yDivisions");
+
+  [customXAllowNegative, customYAllowNegative].forEach(function (input) {
+    input.addEventListener("change", function () {
+      syncCustomAxisFromInputs();
+      redrawChart();
+    });
+  });
+
+  graphSelectInputs.forEach(function (input, i) {
+    input.addEventListener("change", function () {
+      if (input.checked) {
+        setActiveGraph(i);
+      } else if (i === activeGraphIndex) {
+        input.checked = true;
+      }
+    });
+  });
+
+  if (pointsTableSection) {
+    pointsTableSection.addEventListener("pointerdown", function (ev) {
+      if (!isTableFieldInput(ev.target)) return;
+      ev.preventDefault();
+      showTableMathKeypad(ev.target);
+    });
+  }
+
+  if (tableKeypadConfirm) {
+    tableKeypadConfirm.addEventListener("click", confirmTableKeypad);
+  }
+
+  tableMathKeypadKeys.forEach(function (key) {
+    key.addEventListener("mousedown", function (ev) {
+      ev.preventDefault();
+    });
+    key.addEventListener("click", handleTableMathKeypadClick);
+  });
 
   chartEl.addEventListener("pointerdown", handleChartPointerDown);
   chartEl.addEventListener("mousemove", updateChartClickPreviewFromEvent);
   chartEl.addEventListener("mouseleave", hideChartClickPreview);
   chartEl.addEventListener("touchmove", updateChartClickPreviewFromEvent, { passive: true });
 
+  if (chartWrap && typeof ResizeObserver !== "undefined") {
+    const chartResizeObserver = new ResizeObserver(function () {
+      scheduleLayoutAndRedraw();
+    });
+    chartResizeObserver.observe(chartWrap);
+  } else {
+    window.addEventListener("resize", scheduleLayoutAndRedraw);
+  }
+
+  updateTableModeUI();
+  updateGraphSelectUI();
+  updateTableGraphTheme();
   syncCustomAxisFromInputs();
   redrawChart();
 })();
