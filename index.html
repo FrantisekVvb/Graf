@@ -304,24 +304,6 @@
       cursor: pointer;
     }
 
-    .points-table-add-col {
-      align-self: start;
-      font: inherit;
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-bg);
-      color: var(--accent);
-      font-weight: 650;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-
-    .points-table-add-col:hover {
-      border-color: var(--accent);
-      background: var(--readout-bg);
-    }
-
     .points-table-section.graph-theme-0 {
       --graph-color: #1e6bb8;
       --graph-muted: rgba(30, 107, 184, 0.14);
@@ -353,16 +335,6 @@
 
     .points-table-section[class*="graph-theme"] .points-table td input:focus {
       outline-color: var(--graph-color);
-    }
-
-    .points-table-section[class*="graph-theme"] .points-table-add-col {
-      border-color: var(--graph-color);
-      color: var(--graph-color);
-    }
-
-    .points-table-section[class*="graph-theme"] .points-table-add-col:hover {
-      border-color: var(--graph-color);
-      background: var(--graph-muted);
     }
 
     .graph-select-list {
@@ -488,27 +460,43 @@
     .table-keypad-panel__actions {
       display: flex;
       justify-content: center;
+      gap: 16px;
     }
 
-    .table-keypad-panel__confirm {
+    .table-keypad-panel__action {
       width: 56px;
       height: 56px;
       border: none;
       border-radius: 50%;
-      background: var(--accent);
-      color: #fff;
       font-size: 1.75rem;
       font-weight: 700;
       line-height: 1;
       cursor: pointer;
+    }
+
+    .table-keypad-panel__confirm {
+      background: var(--accent);
+      color: #fff;
       box-shadow: 0 4px 14px color-mix(in oklab, var(--accent) 35%, transparent);
     }
 
-    .table-keypad-panel__confirm:hover {
+    .table-keypad-panel__cancel {
+      background: var(--panel-bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    .table-keypad-panel__action:hover {
       filter: brightness(1.05);
     }
 
-    .table-keypad-panel__confirm:active {
+    .table-keypad-panel__cancel:hover {
+      color: var(--text);
+      border-color: color-mix(in oklab, var(--muted) 55%, var(--border));
+    }
+
+    .table-keypad-panel__action:active {
       transform: scale(0.97);
     }
 
@@ -601,6 +589,12 @@
       height: 1rem;
       margin: 0;
       flex: 0 0 auto;
+    }
+
+    .custom-axis-check:has(input:disabled) {
+      color: var(--muted);
+      cursor: not-allowed;
+      opacity: 0.65;
     }
 
     @media (max-width: 479.98px) {
@@ -852,7 +846,6 @@
             <tbody id="pointsTableBody"></tbody>
           </table>
         </div>
-        <button type="button" id="btnAddTableColumn" class="points-table-add-col">+ Přidat sloupec</button>
       </section>
     </div>
   </div>
@@ -880,7 +873,8 @@
         </div>
       </div>
       <div class="table-keypad-panel__actions">
-        <button type="button" id="tableKeypadConfirm" class="table-keypad-panel__confirm" aria-label="Vložit hodnotu">✓</button>
+        <button type="button" id="tableKeypadCancel" class="table-keypad-panel__action table-keypad-panel__cancel" aria-label="Zavřít bez uložení">×</button>
+        <button type="button" id="tableKeypadConfirm" class="table-keypad-panel__action table-keypad-panel__confirm" aria-label="Vložit hodnotu">✓</button>
       </div>
     </div>
   </div>
@@ -907,12 +901,12 @@
   const btnReset = document.getElementById("btnReset");
   const pointsTableSection = document.getElementById("pointsTableSection");
   const pointsTableBody = document.getElementById("pointsTableBody");
-  const btnAddTableColumn = document.getElementById("btnAddTableColumn");
   const tableKeypadOverlay = document.getElementById("tableKeypadOverlay");
   const tableKeypadTitle = document.getElementById("tableKeypadTitle");
   const tableKeypadDisplay = document.getElementById("tableKeypadDisplay");
   const tableKeypadError = document.getElementById("tableKeypadError");
   const tableKeypadConfirm = document.getElementById("tableKeypadConfirm");
+  const tableKeypadCancel = document.getElementById("tableKeypadCancel");
   const tableMathKeypad = document.getElementById("tableMathKeypad");
   const tableMathKeypadKeys = tableMathKeypad
     ? tableMathKeypad.querySelectorAll(".table-math-keypad__key")
@@ -993,6 +987,31 @@
 
   function applyChartLabelFont(textEl) {
     textEl.setAttribute("font-family", CHART_LABEL_FONT);
+  }
+
+  function hasAnyChartPoints() {
+    return graphs.some(function (g) {
+      return g.points.length > 0;
+    });
+  }
+
+  function updateNegativeAxisCheckboxState() {
+    const locked = hasAnyChartPoints();
+    [customXAllowNegative, customYAllowNegative].forEach(function (input) {
+      if (!input) return;
+      input.disabled = locked;
+      const label = input.closest(".custom-axis-check");
+      if (label) {
+        if (locked) {
+          label.setAttribute(
+            "title",
+            "Záporné hodnoty lze zapnout jen před vložením prvního bodu."
+          );
+        } else {
+          label.removeAttribute("title");
+        }
+      }
+    });
   }
 
   function updateGraphSelectUI() {
@@ -1366,11 +1385,29 @@
 
   function desiredTableColumnCount() {
     const g = activeGraph();
-    return Math.max(
-      DEFAULT_TABLE_COLUMN_COUNT,
-      g.tableColumnCount,
-      g.points.length + 1
-    );
+    let desired = Math.max(DEFAULT_TABLE_COLUMN_COUNT, g.points.length + 1);
+
+    if (pointsTableBody && tableInputMode) {
+      const xInputs = pointsTableBody.querySelectorAll(".points-table-x");
+      const yInputs = pointsTableBody.querySelectorAll(".points-table-y");
+      const colCount = xInputs.length;
+      if (colCount > 0) {
+        let allFilled = true;
+        for (let i = 0; i < colCount; i++) {
+          const xEmpty = String(xInputs[i].value).trim() === "";
+          const yEmpty = String(yInputs[i] ? yInputs[i].value : "").trim() === "";
+          if (xEmpty || yEmpty) {
+            allFilled = false;
+            break;
+          }
+        }
+        if (allFilled) {
+          desired = Math.max(desired, colCount + 1);
+        }
+      }
+    }
+
+    return desired;
   }
 
   function updateTableModeUI() {
@@ -1520,6 +1557,10 @@
     updateTableKeypadDisplay();
   }
 
+  function cancelTableKeypad() {
+    hideTableMathKeypad();
+  }
+
   function confirmTableKeypad() {
     const input = tableKeypadTarget;
     if (!input) return;
@@ -1657,7 +1698,7 @@
       g.points.push(p);
     });
     sortPointsArr(g.points);
-    g.tableColumnCount = Math.max(g.tableColumnCount, g.points.length + 1);
+    g.tableColumnCount = desiredTableColumnCount();
   }
 
   function customAxisDivisionsPositive(raw, fallback) {
@@ -2165,8 +2206,8 @@
   function buildDefs(svg) {
     const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     defs.innerHTML =
-      '<marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">' +
-      '<path d="M0,0 L8,4 L0,8 Z" fill="#1e6bb8" /></marker>';
+      '<marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">' +
+      '<path d="M0.6,1 L4.4,3 L0.6,5" fill="none" stroke="#1e6bb8" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" /></marker>';
     svg.appendChild(defs);
   }
 
@@ -2383,6 +2424,7 @@
     plotBodyEl.appendChild(pointCoordLabelGroup);
 
     updateFitCurveButton();
+    updateNegativeAxisCheckboxState();
 
     if (tableInputMode && !skipTable && !isTableInputFocused()) {
       renderPointsTable();
@@ -2572,10 +2614,6 @@
     }
     redrawChart();
   });
-  btnAddTableColumn.addEventListener("click", function () {
-    activeGraph().tableColumnCount += 1;
-    renderPointsTable();
-  });
   btnReset.addEventListener("click", function () {
     resetGraph();
     redrawChart();
@@ -2654,6 +2692,10 @@
     tableKeypadConfirm.addEventListener("click", confirmTableKeypad);
   }
 
+  if (tableKeypadCancel) {
+    tableKeypadCancel.addEventListener("click", cancelTableKeypad);
+  }
+
   tableMathKeypadKeys.forEach(function (key) {
     key.addEventListener("mousedown", function (ev) {
       ev.preventDefault();
@@ -2678,6 +2720,7 @@
   updateTableModeUI();
   updateGraphSelectUI();
   updateTableGraphTheme();
+  updateNegativeAxisCheckboxState();
   syncCustomAxisFromInputs();
   redrawChart();
 })();
