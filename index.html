@@ -93,6 +93,7 @@
       padding: clamp(12px, 1.4vw, 18px) clamp(12px, 1.4vw, 18px) 8px;
       border: 1px solid var(--border);
       overflow: hidden;
+      touch-action: none;
     }
 
     .chart-svg {
@@ -106,6 +107,7 @@
       touch-action: none;
       -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
       font-family: "Fenomen Sans", ui-sans-serif, system-ui, sans-serif;
     }
 
@@ -367,7 +369,9 @@
       background: #fff;
     }
 
-    .points-table td input[readonly] {
+    .points-table td input[readonly],
+    .custom-field > input.app-numeric-input[readonly],
+    .custom-step-input input.app-numeric-input[readonly] {
       cursor: pointer;
     }
 
@@ -1562,6 +1566,8 @@
   const CUSTOM_DIV_MAX = 24;
 
   const CROSS_HALF = 7;
+  const CROSS_HIT_RADIUS = 24;
+  const MARKER_TOUCH_PICK_PX = 36;
 
   let chartClickPreviewGroup = null;
   let pointCoordLabelGroup = null;
@@ -1577,7 +1583,7 @@
     g.setAttribute("transform", "translate(" + cx + "," + cy + ")");
 
     const hit = document.createElementNS(NS, "circle");
-    hit.setAttribute("r", String(CROSS_HALF + 3));
+    hit.setAttribute("r", String(CROSS_HIT_RADIUS));
     hit.setAttribute("fill", "transparent");
     hit.setAttribute("stroke", "none");
     hit.setAttribute("pointer-events", "all");
@@ -2023,9 +2029,11 @@
       valueInput.type = "text";
       valueInput.inputMode = "decimal";
       valueInput.autocomplete = "off";
+      valueInput.className = "chart-value-input";
       valueInput.value = slice.valueRaw;
       valueInput.placeholder = "např. 12";
       valueInput.setAttribute("aria-label", "Hodnota údaje " + (index + 1));
+      applyNumericKeypadMode(valueInput);
       valueInput.addEventListener("input", function () {
         slice.valueRaw = valueInput.value;
         redrawChart();
@@ -2109,12 +2117,14 @@
         valueInput.type = "text";
         valueInput.inputMode = "decimal";
         valueInput.autocomplete = "off";
+        valueInput.className = "chart-value-input";
         valueInput.value = entry[rawKey];
         valueInput.placeholder = "např. 12";
         valueInput.setAttribute(
           "aria-label",
           ariaName + " údaje " + (index + 1)
         );
+        applyNumericKeypadMode(valueInput);
         valueInput.addEventListener("input", function () {
           entry[rawKey] = valueInput.value;
           redrawChart();
@@ -2649,9 +2659,34 @@
     svg.appendChild(g);
   }
 
-  function applyTableInputKeypadMode(input) {
+  function prefersAppNumericKeypad() {
+    try {
+      if (window.matchMedia("(pointer: coarse)").matches) return true;
+      if (
+        typeof navigator.maxTouchPoints === "number" &&
+        navigator.maxTouchPoints > 0 &&
+        window.matchMedia("(hover: none)").matches
+      ) {
+        return true;
+      }
+    } catch (err) {
+      /* ignore */
+    }
+    return false;
+  }
+
+  const useAppNumericKeypad = prefersAppNumericKeypad();
+
+  function applyNumericKeypadMode(input, force) {
+    if (!input) return;
+    if (!force && !useAppNumericKeypad) return;
     input.readOnly = true;
     input.inputMode = "none";
+    input.classList.add("app-numeric-input");
+  }
+
+  function applyTableInputKeypadMode(input) {
+    applyNumericKeypadMode(input, true);
   }
 
   function isTableFieldInput(el) {
@@ -2659,6 +2694,35 @@
       el instanceof HTMLInputElement &&
       (el.classList.contains("points-table-x") || el.classList.contains("points-table-y"))
     );
+  }
+
+  function isAppNumericInput(el) {
+    return (
+      el instanceof HTMLInputElement &&
+      (el.classList.contains("app-numeric-input") || isTableFieldInput(el))
+    );
+  }
+
+  function getKeypadValidationMode(input) {
+    if (!input) return "decimal";
+    if (input.classList.contains("points-table-x")) return "axis-x";
+    if (input.classList.contains("points-table-y")) return "axis-y";
+    if (
+      input.id === "customXDivisions" ||
+      input.id === "customYDivisions" ||
+      input.id === "barYDivisions"
+    ) {
+      return "divisions";
+    }
+    if (
+      input.id === "customXStep" ||
+      input.id === "customYStep" ||
+      input.id === "barYStep"
+    ) {
+      return "step";
+    }
+    if (input.classList.contains("chart-value-input")) return "value";
+    return "decimal";
   }
 
   function axisMinDisplayValue(axis) {
@@ -2691,7 +2755,12 @@
 
   function validateTableKeypadValue() {
     const raw = tableKeypadDraft.trim();
+    const mode = getKeypadValidationMode(tableKeypadTarget);
+
     if (raw === "") {
+      if (mode === "step" || mode === "divisions") {
+        return { ok: false, message: "Zadej platné číslo." };
+      }
       return { ok: true };
     }
 
@@ -2700,20 +2769,52 @@
       return { ok: false, message: "Zadej platné číslo." };
     }
 
-    const axis = tableKeypadTarget?.classList.contains("points-table-x") ? "x" : "y";
-    const min = axisMinDisplayValue(axis);
-    const max = axisMaxDisplayValue(axis);
-    if (n < min - 1e-9) {
-      return {
-        ok: false,
-        message: "Hodnota nesmí být menší než " + formatAxisMinLabel(axis) + ".",
-      };
+    if (mode === "axis-x" || mode === "axis-y") {
+      const axis = mode === "axis-x" ? "x" : "y";
+      const min = axisMinDisplayValue(axis);
+      const max = axisMaxDisplayValue(axis);
+      if (n < min - 1e-9) {
+        return {
+          ok: false,
+          message: "Hodnota nesmí být menší než " + formatAxisMinLabel(axis) + ".",
+        };
+      }
+      if (n > max + 1e-9) {
+        return {
+          ok: false,
+          message: "Hodnota nesmí být větší než " + formatAxisMaxLabel(axis) + ".",
+        };
+      }
+      return { ok: true };
     }
-    if (n > max + 1e-9) {
-      return {
-        ok: false,
-        message: "Hodnota nesmí být větší než " + formatAxisMaxLabel(axis) + ".",
-      };
+
+    if (mode === "step") {
+      if (n < CUSTOM_STEP_MIN - 1e-9) {
+        return {
+          ok: false,
+          message: "Hodnota musí být alespoň " + formatDecimalCs(CUSTOM_STEP_MIN) + ".",
+        };
+      }
+      return { ok: true };
+    }
+
+    if (mode === "divisions") {
+      const rounded = Math.round(n);
+      if (Math.abs(n - rounded) > 1e-9) {
+        return { ok: false, message: "Zadej celé číslo." };
+      }
+      if (rounded < CUSTOM_DIV_MIN || rounded > CUSTOM_DIV_MAX) {
+        return {
+          ok: false,
+          message:
+            "Počet dílků musí být mezi " +
+            CUSTOM_DIV_MIN +
+            " a " +
+            CUSTOM_DIV_MAX +
+            ".",
+        };
+      }
+      return { ok: true };
     }
 
     return { ok: true };
@@ -2745,6 +2846,10 @@
       showTableKeypadError(result.message);
       return;
     }
+    if (!result.ok && tableKeypadDraft.trim() === "") {
+      showTableKeypadError(result.message);
+      return;
+    }
     clearTableKeypadError();
   }
 
@@ -2756,7 +2861,10 @@
   }
 
   function showTableMathKeypad(input) {
-    if (!tableKeypadOverlay || !tableInputMode) return;
+    if (!tableKeypadOverlay || !input) return;
+    const isTable = isTableFieldInput(input);
+    if (isTable && !tableInputMode) return;
+    if (!isTable && !useAppNumericKeypad) return;
 
     tableKeypadTarget = input;
     tableKeypadDraft = input.value;
@@ -2801,8 +2909,25 @@
       return;
     }
 
-    input.value = tableKeypadDraft;
+    const mode = getKeypadValidationMode(input);
+    const raw = tableKeypadDraft.trim();
+    let out = tableKeypadDraft;
+    if (raw !== "") {
+      const n = parseDecimalCs(raw);
+      if (mode === "divisions") {
+        out = String(Math.round(n));
+      } else if (mode === "axis-x" || mode === "axis-y") {
+        out = formatTableCellValue(n);
+      } else {
+        out = formatDecimalCs(n);
+      }
+    } else {
+      out = "";
+    }
+
+    input.value = out;
     hideTableMathKeypad();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
@@ -2821,6 +2946,21 @@
     if (value) {
       insertIntoTableKeypadDraft(value);
     }
+  }
+
+  function openNumericKeypadFromEvent(ev) {
+    const input = ev.target;
+    if (!isAppNumericInput(input)) return false;
+    if (isTableFieldInput(input) && !tableInputMode) return false;
+    if (!isTableFieldInput(input) && !useAppNumericKeypad) return false;
+    ev.preventDefault();
+    showTableMathKeypad(input);
+    return true;
+  }
+
+  function bindNumericKeypadInput(input, force) {
+    if (!input) return;
+    applyNumericKeypadMode(input, force);
   }
 
   function isTableInputFocused() {
@@ -3050,14 +3190,17 @@
     };
   }
 
-  function plotCoordsFromEvent(ev) {
-    const { x, y } = chartCoordsFromEvent(ev);
-    if (
-      x < chartLayout.ml ||
-      x > chartLayout.ml + chartLayout.pw ||
-      y < chartLayout.mt ||
-      y > chartLayout.mt + chartLayout.ph
-    ) {
+  function plotCoordsFromEvent(ev, options) {
+    const clampToPlot = options && options.clampToPlot;
+    let { x, y } = chartCoordsFromEvent(ev);
+    const minX = chartLayout.ml;
+    const maxX = chartLayout.ml + chartLayout.pw;
+    const minY = chartLayout.mt;
+    const maxY = chartLayout.mt + chartLayout.ph;
+    if (clampToPlot) {
+      x = Math.min(maxX, Math.max(minX, x));
+      y = Math.min(maxY, Math.max(minY, y));
+    } else if (x < minX || x > maxX || y < minY || y > maxY) {
       return null;
     }
     const snapped = snapChartXYToGrid(x, y);
@@ -3088,7 +3231,46 @@
     if (marker) marker.style.display = visible ? "" : "none";
   }
 
-  function startPointHold(session) {
+  function svgPointToScreen(x, y) {
+    try {
+      const ctm = chartEl.getScreenCTM();
+      if (!ctm) return null;
+      const pt = chartEl.createSVGPoint();
+      pt.x = x;
+      pt.y = y;
+      const screen = pt.matrixTransform(ctm);
+      return { x: screen.x, y: screen.y };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function findNearestActivePointFromEvent(ev, maxPx) {
+    const pts = activePoints();
+    if (!pts.length) return null;
+    const { clientX, clientY } = clientXY(ev);
+    let bestIdx = -1;
+    let bestDist = maxPx;
+    pts.forEach(function (p, idx) {
+      const screen = svgPointToScreen(tToX(p.t), sToY(p.s));
+      if (!screen) return;
+      const dist = Math.hypot(clientX - screen.x, clientY - screen.y);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    });
+    if (bestIdx < 0) return null;
+    const p = pts[bestIdx];
+    return {
+      index: bestIdx,
+      graphIndex: activeGraphIndex,
+      t: p.t,
+      s: p.s,
+    };
+  }
+
+  function startPointHold(session, ev) {
     pointHold = session;
     chartEl.classList.add("is-holding-point");
     showHeldPointPreview(session.t, session.s);
@@ -3099,19 +3281,43 @@
     ) {
       setHeldMarkerVisible(session.graphIndex, session.index, false);
     }
-    document.addEventListener("pointermove", onPointHoldMove);
-    document.addEventListener("pointerup", onPointHoldUp);
-    document.addEventListener("pointercancel", onPointHoldUp);
+    if (ev && typeof ev.pointerId === "number" && chartEl.setPointerCapture) {
+      try {
+        chartEl.setPointerCapture(ev.pointerId);
+        session.pointerId = ev.pointerId;
+      } catch (err) {
+        /* ignore capture failures */
+      }
+    }
+    document.addEventListener("pointermove", onPointHoldMove, { passive: false });
+    document.addEventListener("pointerup", onPointHoldUp, { passive: false });
+    document.addEventListener("pointercancel", onPointHoldUp, { passive: false });
   }
 
   function endPointHold() {
+    const hold = pointHold;
     if (
-      pointHold &&
-      pointHold.mode === "existing" &&
-      pointHold.index != null &&
-      pointHold.graphIndex != null
+      hold &&
+      hold.mode === "existing" &&
+      hold.index != null &&
+      hold.graphIndex != null
     ) {
-      setHeldMarkerVisible(pointHold.graphIndex, pointHold.index, true);
+      setHeldMarkerVisible(hold.graphIndex, hold.index, true);
+    }
+    if (
+      hold &&
+      typeof hold.pointerId === "number" &&
+      chartEl.releasePointerCapture
+    ) {
+      try {
+        if (chartEl.hasPointerCapture && chartEl.hasPointerCapture(hold.pointerId)) {
+          chartEl.releasePointerCapture(hold.pointerId);
+        } else if (!chartEl.hasPointerCapture) {
+          chartEl.releasePointerCapture(hold.pointerId);
+        }
+      } catch (err) {
+        /* ignore */
+      }
     }
     pointHold = null;
     chartEl.classList.remove("is-holding-point");
@@ -3124,8 +3330,15 @@
 
   function onPointHoldMove(ev) {
     if (!pointHold) return;
+    if (
+      typeof pointHold.pointerId === "number" &&
+      typeof ev.pointerId === "number" &&
+      ev.pointerId !== pointHold.pointerId
+    ) {
+      return;
+    }
     ev.preventDefault();
-    const coords = plotCoordsFromEvent(ev);
+    const coords = plotCoordsFromEvent(ev, { clampToPlot: true });
     if (!coords) return;
     pointHold.t = coords.t;
     pointHold.s = coords.s;
@@ -3134,8 +3347,16 @@
 
   function onPointHoldUp(ev) {
     if (!pointHold) return;
+    if (
+      typeof pointHold.pointerId === "number" &&
+      typeof ev.pointerId === "number" &&
+      ev.pointerId !== pointHold.pointerId
+    ) {
+      return;
+    }
+    if (ev && ev.cancelable) ev.preventDefault();
 
-    const coords = plotCoordsFromEvent(ev) || {
+    const coords = plotCoordsFromEvent(ev, { clampToPlot: true }) || {
       t: pointHold.t,
       s: pointHold.s,
     };
@@ -3803,9 +4024,10 @@
 
   function handleChartPointerDown(ev) {
     if (!isLineMode()) return;
-    if (ev.button !== 0) return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
 
     const marker = markerFromEventTarget(ev.target);
+    let existing = null;
     if (marker) {
       const idx = parseInt(marker.getAttribute("data-index"), 10);
       const graphIdx = parseInt(marker.getAttribute("data-graph-index"), 10);
@@ -3815,32 +4037,52 @@
         idx >= 0 &&
         activePoints()[idx]
       ) {
-        ev.preventDefault();
-        endPointHold();
         const p = activePoints()[idx];
-        startPointHold({
+        existing = {
           mode: "existing",
           index: idx,
           graphIndex: graphIdx,
           t: p.t,
           s: p.s,
-        });
+        };
       }
+    }
+    if (!existing && (ev.pointerType === "touch" || ev.pointerType === "pen")) {
+      const near = findNearestActivePointFromEvent(ev, MARKER_TOUCH_PICK_PX);
+      if (near) {
+        existing = {
+          mode: "existing",
+          index: near.index,
+          graphIndex: near.graphIndex,
+          t: near.t,
+          s: near.s,
+        };
+      }
+    }
+
+    if (existing) {
+      ev.preventDefault();
+      if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+      endPointHold();
+      startPointHold(existing, ev);
       return;
     }
 
     if (!isPlotPointerEvent(ev) || tableInputMode) return;
     ev.preventDefault();
 
-    const coords = plotCoordsFromEvent(ev);
+    const coords = plotCoordsFromEvent(ev, { clampToPlot: true });
     if (!coords || wouldRejectNewPoint(activePoints(), coords.t, coords.s)) return;
 
-    startPointHold({
-      mode: "new",
-      graphIndex: activeGraphIndex,
-      t: coords.t,
-      s: coords.s,
-    });
+    startPointHold(
+      {
+        mode: "new",
+        graphIndex: activeGraphIndex,
+        t: coords.t,
+        s: coords.s,
+      },
+      ev
+    );
   }
 
   function markerFromEventTarget(target) {
@@ -4174,11 +4416,35 @@
 
   if (pointsTableSection) {
     pointsTableSection.addEventListener("pointerdown", function (ev) {
-      if (!isTableFieldInput(ev.target)) return;
-      ev.preventDefault();
-      showTableMathKeypad(ev.target);
+      openNumericKeypadFromEvent(ev);
     });
   }
+
+  const setupPanel = document.querySelector(".setup-panel");
+  if (setupPanel) {
+    setupPanel.addEventListener("pointerdown", function (ev) {
+      openNumericKeypadFromEvent(ev);
+    });
+  }
+
+  [
+    customXStep,
+    customYStep,
+    customXDivisions,
+    customYDivisions,
+    barYStep,
+    barYDivisions,
+  ].forEach(function (input) {
+    bindNumericKeypadInput(input);
+    if (!input) return;
+    const label = input.closest("label.custom-field");
+    if (label && !input.getAttribute("aria-label")) {
+      const title = label.childNodes[0] && label.childNodes[0].textContent
+        ? String(label.childNodes[0].textContent).trim()
+        : "";
+      if (title) input.setAttribute("aria-label", title);
+    }
+  });
 
   if (tableKeypadConfirm) {
     tableKeypadConfirm.addEventListener("click", confirmTableKeypad);
@@ -4198,7 +4464,17 @@
   chartEl.addEventListener("pointerdown", handleChartPointerDown);
   chartEl.addEventListener("mousemove", updateChartClickPreviewFromEvent);
   chartEl.addEventListener("mouseleave", hideChartClickPreview);
-  chartEl.addEventListener("touchmove", updateChartClickPreviewFromEvent, { passive: true });
+  chartEl.addEventListener("touchmove", updateChartClickPreviewFromEvent, {
+    passive: true,
+  });
+  chartEl.addEventListener(
+    "touchstart",
+    function (ev) {
+      if (!isLineMode()) return;
+      if (ev.cancelable) ev.preventDefault();
+    },
+    { passive: false }
+  );
 
   if (chartWrap && typeof ResizeObserver !== "undefined") {
     const chartResizeObserver = new ResizeObserver(function () {
