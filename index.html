@@ -693,6 +693,124 @@
       outline-offset: 1px;
     }
 
+    .custom-field > input::placeholder,
+    .custom-step-input input::placeholder {
+      color: var(--muted);
+      opacity: 1;
+    }
+
+    .chart-type-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chart-type-switch button {
+      flex: 1 1 auto;
+      min-width: min(100%, 6.5rem);
+    }
+
+    .line-chart-controls,
+    .pie-chart-controls,
+    .bar-chart-controls {
+      display: grid;
+      gap: 20px;
+    }
+
+    .line-chart-controls[hidden],
+    .pie-chart-controls[hidden],
+    .bar-chart-controls[hidden] {
+      display: none !important;
+    }
+
+    .pie-slices-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .pie-slice-row,
+    .bar-entry-row {
+      display: grid;
+      gap: 8px;
+      align-items: end;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--readout-bg);
+    }
+
+    .pie-slice-row {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) auto;
+    }
+
+    .bar-entry-row {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) auto;
+    }
+
+    .bar-entry-row.is-dual-value {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.85fr) minmax(0, 0.85fr) auto;
+    }
+
+    .bar-value-labels-row[hidden] {
+      display: none !important;
+    }
+
+    .pie-slice-row .custom-field,
+    .bar-entry-row .custom-field {
+      min-width: 0;
+    }
+
+    .pie-slice-remove {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      color: var(--muted);
+      font-size: 1.25rem;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .pie-slice-remove:hover:not(:disabled) {
+      border-color: #c62828;
+      color: #c62828;
+      background: #fff;
+    }
+
+    .pie-slice-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+
+    .chart-svg.is-pie-mode,
+    .chart-svg.is-bar-mode {
+      cursor: default;
+    }
+
+    .line-only-action[hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 479.98px) {
+      .pie-slice-row,
+      .bar-entry-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .pie-slice-row .custom-field:first-child,
+      .bar-entry-row .custom-field:nth-child(1),
+      .bar-entry-row .custom-field:nth-child(2),
+      .bar-entry-row.is-dual-value .custom-field:nth-child(3) {
+        grid-column: 1 / -1;
+      }
+    }
+
     @media (max-width: 899.98px) {
       .app {
         flex-direction: column;
@@ -736,123 +854,224 @@
       <div class="controls">
         <h1 class="panel-title">Graf</h1>
 
+        <div class="row" aria-label="Typ grafu">
+          <span class="row-label">Typ grafu</span>
+          <div class="chart-type-switch">
+            <button type="button" id="btnChartTypeLine" class="secondary fit-curve-active" aria-pressed="true">Bodový</button>
+            <button type="button" id="btnChartTypeBar" class="secondary" aria-pressed="false">Sloupcový</button>
+            <button type="button" id="btnChartTypePie" class="secondary" aria-pressed="false">Kruhový</button>
+          </div>
+        </div>
+
         <div class="row">
           <div class="actions-row" aria-label="Akce">
             <button type="button" id="btnSave">Uložit</button>
-            <button type="button" id="btnFitCurve" class="secondary" aria-pressed="false">Proložit</button>
-            <button type="button" id="btnTableInput" class="secondary" aria-pressed="false">Tabulka</button>
+            <button type="button" id="btnFitCurve" class="secondary line-only-action" aria-pressed="false">Proložit</button>
+            <button type="button" id="btnTableInput" class="secondary line-only-action" aria-pressed="false">Tabulka</button>
             <button type="button" id="btnReset" class="secondary">Reset</button>
           </div>
         </div>
 
-        <div class="row fit-mode-row" id="fitModeRow" hidden aria-label="Typ proložení">
-          <div class="fit-mode-switch">
-            <button type="button" id="btnFitModeCurve" class="secondary fit-mode-btn fit-curve-active" aria-pressed="true">Křivka</button>
-            <button type="button" id="btnFitModePolyline" class="secondary fit-mode-btn" aria-pressed="false">Lomená čára</button>
+        <div class="line-chart-controls" id="lineChartControls">
+          <div class="row fit-mode-row" id="fitModeRow" hidden aria-label="Typ proložení">
+            <div class="fit-mode-switch">
+              <button type="button" id="btnFitModeCurve" class="secondary fit-mode-btn fit-curve-active" aria-pressed="true">Křivka</button>
+              <button type="button" id="btnFitModePolyline" class="secondary fit-mode-btn" aria-pressed="false">Lomená čára</button>
+            </div>
+          </div>
+
+          <div class="row" aria-label="Výběr grafu">
+            <span class="row-label">Aktivní graf</span>
+            <div class="graph-select-list" id="graphSelectList">
+              <label class="graph-select graph-select--0">
+                <input type="checkbox" class="graph-select-input" data-graph-index="0" checked aria-label="Graf A" />
+                <span class="graph-select-swatch" aria-hidden="true"></span>
+                A
+              </label>
+              <label class="graph-select graph-select--1">
+                <input type="checkbox" class="graph-select-input" data-graph-index="1" aria-label="Graf B" />
+                <span class="graph-select-swatch" aria-hidden="true"></span>
+                B
+              </label>
+              <label class="graph-select graph-select--2">
+                <input type="checkbox" class="graph-select-input" data-graph-index="2" aria-label="Graf C" />
+                <span class="graph-select-swatch" aria-hidden="true"></span>
+                C
+              </label>
+            </div>
+          </div>
+
+          <div class="row" aria-label="Nastavení os">
+            <div class="custom-axis-settings">
+              <fieldset class="custom-axis-block">
+                <legend>Osa X</legend>
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Název
+                    <input type="text" id="customXName" value="Čas" maxlength="40" />
+                  </label>
+                  <label class="custom-field">
+                    Jednotka
+                    <input type="text" id="customXUnit" value="s" maxlength="16" />
+                  </label>
+                </div>
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Velikost dílku
+                    <div class="custom-step-input">
+                      <input type="text" id="customXStep" value="1" inputmode="decimal" autocomplete="off" />
+                      <span class="custom-step-spin">
+                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose X">▲</button>
+                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose X">▼</button>
+                      </span>
+                    </div>
+                  </label>
+                  <label class="custom-field">
+                    Počet dílků
+                    <div class="custom-step-input">
+                      <input type="text" id="customXDivisions" value="12" inputmode="numeric" autocomplete="off" />
+                      <span class="custom-step-spin">
+                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose X">▲</button>
+                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose X">▼</button>
+                      </span>
+                    </div>
+                  </label>
+                </div>
+                <label class="custom-axis-check">
+                  <input type="checkbox" id="customXAllowNegative" />
+                  Zobrazit záporné hodnoty
+                </label>
+              </fieldset>
+              <fieldset class="custom-axis-block">
+                <legend>Osa Y</legend>
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Název
+                    <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
+                  </label>
+                  <label class="custom-field">
+                    Jednotka
+                    <input type="text" id="customYUnit" value="" maxlength="16" placeholder="např. m, kg, °C" />
+                  </label>
+                </div>
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Velikost dílku
+                    <div class="custom-step-input">
+                      <input type="text" id="customYStep" value="1" inputmode="decimal" autocomplete="off" />
+                      <span class="custom-step-spin">
+                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose Y">▲</button>
+                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose Y">▼</button>
+                      </span>
+                    </div>
+                  </label>
+                  <label class="custom-field">
+                    Počet dílků
+                    <div class="custom-step-input">
+                      <input type="text" id="customYDivisions" value="8" inputmode="numeric" autocomplete="off" />
+                      <span class="custom-step-spin">
+                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose Y">▲</button>
+                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose Y">▼</button>
+                      </span>
+                    </div>
+                  </label>
+                </div>
+                <label class="custom-axis-check">
+                  <input type="checkbox" id="customYAllowNegative" />
+                  Zobrazit záporné hodnoty
+                </label>
+              </fieldset>
+            </div>
           </div>
         </div>
 
-        <div class="row" aria-label="Výběr grafu">
-          <span class="row-label">Aktivní graf</span>
-          <div class="graph-select-list" id="graphSelectList">
-            <label class="graph-select graph-select--0">
-              <input type="checkbox" class="graph-select-input" data-graph-index="0" checked aria-label="Graf A" />
-              <span class="graph-select-swatch" aria-hidden="true"></span>
-              A
+        <div class="pie-chart-controls" id="pieChartControls" hidden>
+          <div class="row" aria-label="Jednotka kruhového grafu">
+            <label class="custom-field">
+              Jednotka
+              <input type="text" id="pieUnit" value="" maxlength="16" placeholder="např. ks, %, kg" />
             </label>
-            <label class="graph-select graph-select--1">
-              <input type="checkbox" class="graph-select-input" data-graph-index="1" aria-label="Graf B" />
-              <span class="graph-select-swatch" aria-hidden="true"></span>
-              B
+            <label class="custom-axis-check">
+              <input type="checkbox" id="pieShowPercentages" />
+              Zobrazit procenta
             </label>
-            <label class="graph-select graph-select--2">
-              <input type="checkbox" class="graph-select-input" data-graph-index="2" aria-label="Graf C" />
-              <span class="graph-select-swatch" aria-hidden="true"></span>
-              C
-            </label>
+          </div>
+
+          <div class="row" aria-label="Údaje kruhového grafu">
+            <span class="row-label">Údaje</span>
+            <div class="pie-slices-list" id="pieSlicesList"></div>
+            <div class="actions-row">
+              <button type="button" id="btnAddPieSlice" class="secondary">Přidat údaj</button>
+            </div>
           </div>
         </div>
 
-        <div class="row" aria-label="Nastavení os">
-          <div class="custom-axis-settings">
+        <div class="bar-chart-controls" id="barChartControls" hidden>
+          <div class="row" aria-label="Nastavení svislé osy">
             <fieldset class="custom-axis-block">
-              <legend>Osa X</legend>
+              <legend>Svislá osa</legend>
               <div class="custom-axis-inline-row">
                 <label class="custom-field">
                   Název
-                  <input type="text" id="customXName" value="Čas" maxlength="40" />
+                  <input type="text" id="barYName" value="" maxlength="40" placeholder="např. Počet" />
                 </label>
                 <label class="custom-field">
                   Jednotka
-                  <input type="text" id="customXUnit" value="s" maxlength="16" />
+                  <input type="text" id="barYUnit" value="" maxlength="16" placeholder="např. ks, kg" />
                 </label>
               </div>
               <div class="custom-axis-inline-row">
                 <label class="custom-field">
                   Velikost dílku
                   <div class="custom-step-input">
-                    <input type="text" id="customXStep" value="1" inputmode="decimal" autocomplete="off" />
+                    <input type="text" id="barYStep" value="1" inputmode="decimal" autocomplete="off" />
                     <span class="custom-step-spin">
-                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose X">▲</button>
-                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose X">▼</button>
+                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku svislé osy">▲</button>
+                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku svislé osy">▼</button>
                     </span>
                   </div>
                 </label>
                 <label class="custom-field">
                   Počet dílků
                   <div class="custom-step-input">
-                    <input type="text" id="customXDivisions" value="12" inputmode="numeric" autocomplete="off" />
+                    <input type="text" id="barYDivisions" value="8" inputmode="numeric" autocomplete="off" />
                     <span class="custom-step-spin">
-                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose X">▲</button>
-                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose X">▼</button>
+                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků svislé osy">▲</button>
+                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků svislé osy">▼</button>
                     </span>
                   </div>
                 </label>
               </div>
-              <label class="custom-axis-check">
-                <input type="checkbox" id="customXAllowNegative" />
-                Zobrazit záporné hodnoty
-              </label>
             </fieldset>
-            <fieldset class="custom-axis-block">
-              <legend>Osa Y</legend>
-              <div class="custom-axis-inline-row">
-                <label class="custom-field">
-                  Název
-                  <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
-                </label>
-                <label class="custom-field">
-                  Jednotka
-                  <input type="text" id="customYUnit" value="" maxlength="16" placeholder="např. m, kg, °C" />
-                </label>
-              </div>
-              <div class="custom-axis-inline-row">
-                <label class="custom-field">
-                  Velikost dílku
-                  <div class="custom-step-input">
-                    <input type="text" id="customYStep" value="1" inputmode="decimal" autocomplete="off" />
-                    <span class="custom-step-spin">
-                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose Y">▲</button>
-                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose Y">▼</button>
-                    </span>
-                  </div>
-                </label>
-                <label class="custom-field">
-                  Počet dílků
-                  <div class="custom-step-input">
-                    <input type="text" id="customYDivisions" value="8" inputmode="numeric" autocomplete="off" />
-                    <span class="custom-step-spin">
-                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose Y">▲</button>
-                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose Y">▼</button>
-                    </span>
-                  </div>
-                </label>
-              </div>
-              <label class="custom-axis-check">
-                <input type="checkbox" id="customYAllowNegative" />
-                Zobrazit záporné hodnoty
+          </div>
+
+          <div class="row" aria-label="Možnosti sloupcového grafu">
+            <label class="custom-axis-check">
+              <input type="checkbox" id="barUseTwoValues" />
+              Dvě hodnoty
+            </label>
+          </div>
+
+          <div class="row bar-value-labels-row" id="barValueLabelsRow" hidden aria-label="Popisky hodnot">
+            <span class="row-label">Popisky hodnot</span>
+            <div class="custom-axis-inline-row">
+              <label class="custom-field">
+                Popisek 1
+                <input type="text" id="barValue1Label" value="" maxlength="40" placeholder="např. Chlapci" />
               </label>
-            </fieldset>
+              <label class="custom-field">
+                Popisek 2
+                <input type="text" id="barValue2Label" value="" maxlength="40" placeholder="např. Dívky" />
+              </label>
+            </div>
+          </div>
+
+          <div class="row" aria-label="Údaje sloupcového grafu">
+            <span class="row-label">Údaje</span>
+            <div class="pie-slices-list" id="barEntriesList"></div>
+            <div class="actions-row">
+              <button type="button" id="btnAddBarEntry" class="secondary">Přidat údaj</button>
+            </div>
           </div>
         </div>
       </div>
@@ -924,6 +1143,27 @@
   const btnFitModePolyline = document.getElementById("btnFitModePolyline");
   const btnTableInput = document.getElementById("btnTableInput");
   const btnReset = document.getElementById("btnReset");
+  const btnChartTypeLine = document.getElementById("btnChartTypeLine");
+  const btnChartTypeBar = document.getElementById("btnChartTypeBar");
+  const btnChartTypePie = document.getElementById("btnChartTypePie");
+  const lineChartControls = document.getElementById("lineChartControls");
+  const pieChartControls = document.getElementById("pieChartControls");
+  const barChartControls = document.getElementById("barChartControls");
+  const pieUnitInput = document.getElementById("pieUnit");
+  const pieShowPercentages = document.getElementById("pieShowPercentages");
+  const pieSlicesList = document.getElementById("pieSlicesList");
+  const btnAddPieSlice = document.getElementById("btnAddPieSlice");
+  const barYName = document.getElementById("barYName");
+  const barYUnit = document.getElementById("barYUnit");
+  const barYStep = document.getElementById("barYStep");
+  const barYDivisions = document.getElementById("barYDivisions");
+  const barUseTwoValues = document.getElementById("barUseTwoValues");
+  const barValueLabelsRow = document.getElementById("barValueLabelsRow");
+  const barValue1LabelInput = document.getElementById("barValue1Label");
+  const barValue2LabelInput = document.getElementById("barValue2Label");
+  const barEntriesList = document.getElementById("barEntriesList");
+  const btnAddBarEntry = document.getElementById("btnAddBarEntry");
+  const lineOnlyActions = Array.from(document.querySelectorAll(".line-only-action"));
   const pointsTableSection = document.getElementById("pointsTableSection");
   const pointsTableBody = document.getElementById("pointsTableBody");
   const tableKeypadOverlay = document.getElementById("tableKeypadOverlay");
@@ -970,6 +1210,16 @@
 
   const GRAPH_COUNT = 3;
   const GRAPH_COLORS = ["#1e6bb8", "#c62828", "#2e7d32"];
+  const PIE_COLORS = [
+    "#1e6bb8",
+    "#c62828",
+    "#2e7d32",
+    "#f9a825",
+    "#6a1b9a",
+    "#00838f",
+    "#ef6c00",
+    "#546e7a",
+  ];
   const DEFAULT_TABLE_COLUMN_COUNT = 8;
 
   /** @type {{ points: { t: number, s: number }[], showFittedCurve: boolean, fitMode: "curve" | "polyline", tableColumnCount: number }[]} */
@@ -978,6 +1228,27 @@
   let activeGraphIndex = 0;
   let tableInputMode = false;
   let tableSyncInProgress = false;
+  /** @type {"line" | "pie" | "bar"} */
+  let chartType = "line";
+  let pieSliceIdSeq = 1;
+  let barEntryIdSeq = 1;
+  /** @type {{ unit: string, showPercentages: boolean, slices: { id: number, label: string, valueRaw: string }[] }} */
+  const pieState = {
+    unit: "",
+    showPercentages: false,
+    slices: [],
+  };
+  /** @type {{ yName: string, yUnit: string, yStep: number, yDivisions: number, useTwoValues: boolean, value1Label: string, value2Label: string, entries: { id: number, label: string, value1Raw: string, value2Raw: string }[] }} */
+  const barState = {
+    yName: "",
+    yUnit: "",
+    yStep: 1,
+    yDivisions: 8,
+    useTwoValues: false,
+    value1Label: "",
+    value2Label: "",
+    entries: [],
+  };
   /** @type {HTMLInputElement | null} */
   let tableKeypadTarget = null;
   let tableKeypadDraft = "";
@@ -997,6 +1268,119 @@
 
   for (let i = 0; i < GRAPH_COUNT; i++) {
     graphs.push(createGraphState());
+  }
+
+  function createPieSlice() {
+    const id = pieSliceIdSeq++;
+    return {
+      id: id,
+      label: "",
+      valueRaw: "",
+    };
+  }
+
+  function createBarEntry() {
+    const id = barEntryIdSeq++;
+    return {
+      id: id,
+      label: "",
+      value1Raw: "",
+      value2Raw: "",
+    };
+  }
+
+  function pieColor(index) {
+    return PIE_COLORS[index % PIE_COLORS.length];
+  }
+
+  function mixHexColor(hex, towardWhite, amount) {
+    const raw = String(hex || "").replace("#", "");
+    if (raw.length !== 6) return hex;
+    const r = parseInt(raw.slice(0, 2), 16);
+    const g = parseInt(raw.slice(2, 4), 16);
+    const b = parseInt(raw.slice(4, 6), 16);
+    if (![r, g, b].every(Number.isFinite)) return hex;
+    const target = towardWhite ? 255 : 0;
+    const mix = Math.max(0, Math.min(1, amount));
+    function channel(c) {
+      return Math.max(0, Math.min(255, Math.round(c + (target - c) * mix)))
+        .toString(16)
+        .padStart(2, "0");
+    }
+    return "#" + channel(r) + channel(g) + channel(b);
+  }
+
+  function barValueColors(baseColor) {
+    return {
+      primary: baseColor,
+      secondary: mixHexColor(baseColor, true, 0.42),
+    };
+  }
+
+  function isLineMode() {
+    return chartType === "line";
+  }
+
+  function isPieMode() {
+    return chartType === "pie";
+  }
+
+  function isBarMode() {
+    return chartType === "bar";
+  }
+
+  function parsePieSliceValue(raw) {
+    const n = parseDecimalCs(String(raw || "").trim());
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return n;
+  }
+
+  function parseBarEntryValue(raw) {
+    const n = parseDecimalCs(String(raw || "").trim());
+    if (!Number.isFinite(n) || n < 0) return null;
+    return n;
+  }
+
+  function getRenderablePieSlices() {
+    const result = [];
+    pieState.slices.forEach(function (slice, index) {
+      const value = parsePieSliceValue(slice.valueRaw);
+      if (value == null) return;
+      result.push({
+        id: slice.id,
+        label: (slice.label || "").trim() || "Údaj " + (index + 1),
+        value: value,
+        color: pieColor(index),
+        sourceIndex: index,
+      });
+    });
+    return result;
+  }
+
+  function barSeriesLabel(seriesIndex) {
+    const raw =
+      seriesIndex === 2 ? barState.value2Label : barState.value1Label;
+    return (raw || "").trim();
+  }
+
+  function getRenderableBarEntries() {
+    const result = [];
+    barState.entries.forEach(function (entry, index) {
+      const value1 = parseBarEntryValue(entry.value1Raw);
+      const value2 = barState.useTwoValues
+        ? parseBarEntryValue(entry.value2Raw)
+        : null;
+      if (value1 == null && value2 == null) return;
+      result.push({
+        id: entry.id,
+        label: (entry.label || "").trim() || "Údaj " + (index + 1),
+        value1: value1,
+        value2: value2,
+        color: pieColor(index),
+        sourceIndex: index,
+      });
+    });
+    return result;
   }
 
   function activeGraph() {
@@ -1437,12 +1821,739 @@
   }
 
   function updateTableModeUI() {
-    pointsTableSection.hidden = !tableInputMode;
+    const showTable = tableInputMode && isLineMode();
+    pointsTableSection.hidden = !showTable;
     btnTableInput.setAttribute("aria-pressed", tableInputMode ? "true" : "false");
     btnTableInput.classList.toggle("fit-curve-active", tableInputMode);
-    if (!tableInputMode) {
+    if (!showTable) {
       hideTableMathKeypad();
     }
+  }
+
+  function updateChartTypeUI() {
+    const line = isLineMode();
+    const pie = isPieMode();
+    const bar = isBarMode();
+    if (lineChartControls) lineChartControls.hidden = !line;
+    if (pieChartControls) pieChartControls.hidden = !pie;
+    if (barChartControls) barChartControls.hidden = !bar;
+    lineOnlyActions.forEach(function (btn) {
+      btn.hidden = !line;
+    });
+    if (btnChartTypeLine) {
+      btnChartTypeLine.setAttribute("aria-pressed", line ? "true" : "false");
+      btnChartTypeLine.classList.toggle("fit-curve-active", line);
+    }
+    if (btnChartTypeBar) {
+      btnChartTypeBar.setAttribute("aria-pressed", bar ? "true" : "false");
+      btnChartTypeBar.classList.toggle("fit-curve-active", bar);
+    }
+    if (btnChartTypePie) {
+      btnChartTypePie.setAttribute("aria-pressed", pie ? "true" : "false");
+      btnChartTypePie.classList.toggle("fit-curve-active", pie);
+    }
+    chartEl.classList.toggle("is-pie-mode", pie);
+    chartEl.classList.toggle("is-bar-mode", bar);
+    chartEl.setAttribute(
+      "aria-label",
+      pie ? "Kruhový graf" : bar ? "Sloupcový graf" : "Vlastní graf"
+    );
+    updateTableModeUI();
+  }
+
+  function ensureDefaultCategoryEntries(stateKey) {
+    if (stateKey === "pie" && pieState.slices.length === 0) {
+      pieState.slices.push(createPieSlice());
+      pieState.slices.push(createPieSlice());
+    }
+    if (stateKey === "bar" && barState.entries.length === 0) {
+      barState.entries.push(createBarEntry());
+      barState.entries.push(createBarEntry());
+    }
+  }
+
+  function setChartType(nextType) {
+    if (nextType !== "line" && nextType !== "pie" && nextType !== "bar") return;
+    if (chartType === nextType) return;
+    chartType = nextType;
+    if (!isLineMode()) {
+      endPointHold();
+      hideChartClickPreview();
+      hidePointCoordLabel();
+    }
+    if (isPieMode()) {
+      ensureDefaultCategoryEntries("pie");
+      renderPieSlicesList();
+    }
+    if (isBarMode()) {
+      ensureDefaultCategoryEntries("bar");
+      syncBarAxisFromInputs({ formatInputs: false });
+      renderBarEntriesList();
+    }
+    updateChartTypeUI();
+    redrawChart();
+  }
+
+  function renderPieSlicesList() {
+    if (!pieSlicesList) return;
+    pieSlicesList.innerHTML = "";
+    pieState.slices.forEach(function (slice, index) {
+      const row = document.createElement("div");
+      row.className = "pie-slice-row";
+      row.dataset.sliceId = String(slice.id);
+
+      const labelField = document.createElement("label");
+      labelField.className = "custom-field";
+      const labelTitle = document.createElement("span");
+      labelTitle.innerHTML =
+        '<span class="pie-slice-swatch" style="background:' +
+        pieColor(index) +
+        '"></span>Název';
+      const labelInput = document.createElement("input");
+      labelInput.type = "text";
+      labelInput.maxLength = 40;
+      labelInput.value = slice.label;
+      labelInput.placeholder = "Údaj " + (index + 1);
+      labelInput.setAttribute("aria-label", "Název údaje " + (index + 1));
+      labelInput.addEventListener("input", function () {
+        slice.label = labelInput.value;
+        redrawChart();
+      });
+      labelField.appendChild(labelTitle);
+      labelField.appendChild(labelInput);
+
+      const valueField = document.createElement("label");
+      valueField.className = "custom-field";
+      const valueTitle = document.createElement("span");
+      valueTitle.textContent = "Hodnota";
+      const valueInput = document.createElement("input");
+      valueInput.type = "text";
+      valueInput.inputMode = "decimal";
+      valueInput.autocomplete = "off";
+      valueInput.value = slice.valueRaw;
+      valueInput.placeholder = "např. 12";
+      valueInput.setAttribute("aria-label", "Hodnota údaje " + (index + 1));
+      valueInput.addEventListener("input", function () {
+        slice.valueRaw = valueInput.value;
+        redrawChart();
+      });
+      valueInput.addEventListener("change", function () {
+        const n = parseDecimalCs(valueInput.value.trim());
+        if (Number.isFinite(n)) {
+          slice.valueRaw = formatDecimalCs(n);
+          valueInput.value = slice.valueRaw;
+        }
+        redrawChart();
+      });
+      valueField.appendChild(valueTitle);
+      valueField.appendChild(valueInput);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "pie-slice-remove";
+      removeBtn.setAttribute("aria-label", "Odstranit údaj " + (index + 1));
+      removeBtn.textContent = "×";
+      removeBtn.disabled = pieState.slices.length <= 1;
+      removeBtn.addEventListener("click", function () {
+        if (pieState.slices.length <= 1) return;
+        const idx = pieState.slices.findIndex(function (s) {
+          return s.id === slice.id;
+        });
+        if (idx >= 0) pieState.slices.splice(idx, 1);
+        renderPieSlicesList();
+        redrawChart();
+      });
+
+      row.appendChild(labelField);
+      row.appendChild(valueField);
+      row.appendChild(removeBtn);
+      pieSlicesList.appendChild(row);
+    });
+  }
+
+  function renderBarEntriesList() {
+    if (!barEntriesList) return;
+    barEntriesList.innerHTML = "";
+    const dual = barState.useTwoValues;
+    const value1Title = dual
+      ? barSeriesLabel(1) || "Hodnota 1"
+      : "Hodnota";
+    const value2Title = barSeriesLabel(2) || "Hodnota 2";
+    if (barValueLabelsRow) {
+      barValueLabelsRow.hidden = !dual;
+    }
+    barState.entries.forEach(function (entry, index) {
+      const row = document.createElement("div");
+      row.className = "bar-entry-row" + (dual ? " is-dual-value" : "");
+      row.dataset.entryId = String(entry.id);
+
+      const labelField = document.createElement("label");
+      labelField.className = "custom-field";
+      const labelTitle = document.createElement("span");
+      labelTitle.innerHTML =
+        '<span class="pie-slice-swatch" style="background:' +
+        pieColor(index) +
+        '"></span>Název';
+      const labelInput = document.createElement("input");
+      labelInput.type = "text";
+      labelInput.maxLength = 40;
+      labelInput.value = entry.label;
+      labelInput.placeholder = "Údaj " + (index + 1);
+      labelInput.setAttribute("aria-label", "Název údaje " + (index + 1));
+      labelInput.addEventListener("input", function () {
+        entry.label = labelInput.value;
+        redrawChart();
+      });
+      labelField.appendChild(labelTitle);
+      labelField.appendChild(labelInput);
+
+      function makeValueField(rawKey, title, ariaName) {
+        const valueField = document.createElement("label");
+        valueField.className = "custom-field";
+        const valueTitleEl = document.createElement("span");
+        valueTitleEl.textContent = title;
+        const valueInput = document.createElement("input");
+        valueInput.type = "text";
+        valueInput.inputMode = "decimal";
+        valueInput.autocomplete = "off";
+        valueInput.value = entry[rawKey];
+        valueInput.placeholder = "např. 12";
+        valueInput.setAttribute(
+          "aria-label",
+          ariaName + " údaje " + (index + 1)
+        );
+        valueInput.addEventListener("input", function () {
+          entry[rawKey] = valueInput.value;
+          redrawChart();
+        });
+        valueInput.addEventListener("change", function () {
+          const n = parseDecimalCs(valueInput.value.trim());
+          if (Number.isFinite(n)) {
+            entry[rawKey] = formatDecimalCs(n);
+            valueInput.value = entry[rawKey];
+          }
+          redrawChart();
+        });
+        valueField.appendChild(valueTitleEl);
+        valueField.appendChild(valueInput);
+        return valueField;
+      }
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "pie-slice-remove";
+      removeBtn.setAttribute("aria-label", "Odstranit údaj " + (index + 1));
+      removeBtn.textContent = "×";
+      removeBtn.disabled = barState.entries.length <= 1;
+      removeBtn.addEventListener("click", function () {
+        if (barState.entries.length <= 1) return;
+        const idx = barState.entries.findIndex(function (e) {
+          return e.id === entry.id;
+        });
+        if (idx >= 0) barState.entries.splice(idx, 1);
+        renderBarEntriesList();
+        redrawChart();
+      });
+
+      row.appendChild(labelField);
+      row.appendChild(
+        makeValueField("value1Raw", value1Title, dual ? "Hodnota 1" : "Hodnota")
+      );
+      if (dual) {
+        row.appendChild(makeValueField("value2Raw", value2Title, "Hodnota 2"));
+      }
+      row.appendChild(removeBtn);
+      barEntriesList.appendChild(row);
+    });
+  }
+
+  function describePieArc(cx, cy, radius, startAngle, endAngle) {
+    const start = {
+      x: cx + radius * Math.cos(startAngle),
+      y: cy + radius * Math.sin(startAngle),
+    };
+    const end = {
+      x: cx + radius * Math.cos(endAngle),
+      y: cy + radius * Math.sin(endAngle),
+    };
+    const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+    return (
+      "M " +
+      cx +
+      " " +
+      cy +
+      " L " +
+      start.x +
+      " " +
+      start.y +
+      " A " +
+      radius +
+      " " +
+      radius +
+      " 0 " +
+      largeArc +
+      " 1 " +
+      end.x +
+      " " +
+      end.y +
+      " Z"
+    );
+  }
+
+  function drawPieSeries(parent, slices, cx, cy, radius, unit, title) {
+    const NS = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "pie-series");
+
+    if (title) {
+      const titleEl = document.createElementNS(NS, "text");
+      titleEl.setAttribute("x", String(cx));
+      titleEl.setAttribute("y", String(cy - radius - 14));
+      titleEl.setAttribute("text-anchor", "middle");
+      titleEl.setAttribute("fill", "#171923");
+      titleEl.setAttribute("font-size", "14");
+      titleEl.setAttribute("font-weight", "700");
+      applyChartLabelFont(titleEl);
+      titleEl.textContent = title;
+      g.appendChild(titleEl);
+    }
+
+    if (slices.length === 0) {
+      const empty = document.createElementNS(NS, "text");
+      empty.setAttribute("x", String(cx));
+      empty.setAttribute("y", String(cy));
+      empty.setAttribute("text-anchor", "middle");
+      empty.setAttribute("dominant-baseline", "middle");
+      empty.setAttribute("fill", "#6b7280");
+      empty.setAttribute("font-size", "13");
+      applyChartLabelFont(empty);
+      empty.textContent = "Bez hodnot";
+      g.appendChild(empty);
+      parent.appendChild(g);
+      return;
+    }
+
+    const total = slices.reduce(function (sum, s) {
+      return sum + s.value;
+    }, 0);
+
+    let angle = -Math.PI / 2;
+    slices.forEach(function (slice) {
+      const sweep = (slice.value / total) * Math.PI * 2;
+      const endAngle = angle + sweep;
+      if (slices.length === 1 || sweep >= Math.PI * 2 - 1e-9) {
+        const circle = document.createElementNS(NS, "circle");
+        circle.setAttribute("cx", String(cx));
+        circle.setAttribute("cy", String(cy));
+        circle.setAttribute("r", String(radius));
+        circle.setAttribute("fill", slice.color);
+        g.appendChild(circle);
+      } else {
+        const path = document.createElementNS(NS, "path");
+        path.setAttribute("d", describePieArc(cx, cy, radius, angle, endAngle));
+        path.setAttribute("fill", slice.color);
+        path.setAttribute("stroke", "#ffffff");
+        path.setAttribute("stroke-width", "2");
+        g.appendChild(path);
+      }
+
+      if (sweep > 0.22) {
+        const mid = angle + sweep / 2;
+        const lx = cx + Math.cos(mid) * radius * 0.62;
+        const ly = cy + Math.sin(mid) * radius * 0.62;
+        const valueLabel =
+          formatDecimalCs(slice.value) + (unit ? " " + unit : "");
+        const showPct = pieState.showPercentages;
+        const lab = document.createElementNS(NS, "text");
+        lab.setAttribute("x", String(lx));
+        lab.setAttribute("y", String(ly));
+        lab.setAttribute("text-anchor", "middle");
+        lab.setAttribute("dominant-baseline", "middle");
+        lab.setAttribute("fill", "#ffffff");
+        lab.setAttribute("font-size", showPct ? "11" : "12");
+        lab.setAttribute("font-weight", "700");
+        applyChartLabelFont(lab);
+
+        if (showPct) {
+          const pct = Math.round((slice.value / total) * 100);
+          const valueSpan = document.createElementNS(NS, "tspan");
+          valueSpan.setAttribute("x", String(lx));
+          valueSpan.setAttribute("dy", "-0.55em");
+          valueSpan.textContent = valueLabel;
+          const pctSpan = document.createElementNS(NS, "tspan");
+          pctSpan.setAttribute("x", String(lx));
+          pctSpan.setAttribute("dy", "1.25em");
+          pctSpan.setAttribute("font-size", "10");
+          pctSpan.setAttribute("font-weight", "650");
+          pctSpan.textContent = pct + " %";
+          lab.appendChild(valueSpan);
+          lab.appendChild(pctSpan);
+        } else {
+          lab.textContent = valueLabel;
+        }
+        g.appendChild(lab);
+      }
+
+      angle = endAngle;
+    });
+
+    parent.appendChild(g);
+  }
+
+  function drawPieLegend(parent, slices, x, y, unit, seriesLabel) {
+    const NS = "http://www.w3.org/2000/svg";
+    let legendY = y;
+    if (seriesLabel) {
+      const title = document.createElementNS(NS, "text");
+      title.setAttribute("x", String(x));
+      title.setAttribute("y", String(legendY));
+      title.setAttribute("fill", "#171923");
+      title.setAttribute("font-size", "12");
+      title.setAttribute("font-weight", "700");
+      applyChartLabelFont(title);
+      title.textContent = seriesLabel;
+      parent.appendChild(title);
+      legendY += 18;
+    }
+
+    if (slices.length === 0) {
+      const empty = document.createElementNS(NS, "text");
+      empty.setAttribute("x", String(x));
+      empty.setAttribute("y", String(legendY + 8));
+      empty.setAttribute("fill", "#6b7280");
+      empty.setAttribute("font-size", "12");
+      applyChartLabelFont(empty);
+      empty.textContent = "Bez hodnot";
+      parent.appendChild(empty);
+      return legendY + 28;
+    }
+
+    const total = slices.reduce(function (sum, s) {
+      return sum + s.value;
+    }, 0);
+
+    slices.forEach(function (slice) {
+      const sw = document.createElementNS(NS, "rect");
+      sw.setAttribute("x", String(x));
+      sw.setAttribute("y", String(legendY));
+      sw.setAttribute("width", "12");
+      sw.setAttribute("height", "12");
+      sw.setAttribute("rx", "3");
+      sw.setAttribute("fill", slice.color);
+      parent.appendChild(sw);
+
+      const name = document.createElementNS(NS, "text");
+      name.setAttribute("x", String(x + 18));
+      name.setAttribute("y", String(legendY + 10));
+      name.setAttribute("fill", "#171923");
+      name.setAttribute("font-size", "12");
+      name.setAttribute("font-weight", "650");
+      applyChartLabelFont(name);
+      name.textContent = slice.label;
+      parent.appendChild(name);
+
+      let valueText = formatDecimalCs(slice.value) + (unit ? " " + unit : "");
+      if (pieState.showPercentages) {
+        valueText += " (" + Math.round((slice.value / total) * 100) + " %)";
+      }
+      const val = document.createElementNS(NS, "text");
+      val.setAttribute("x", String(x + 18));
+      val.setAttribute("y", String(legendY + 24));
+      val.setAttribute("fill", "#6b7280");
+      val.setAttribute("font-size", "11");
+      applyChartLabelFont(val);
+      val.textContent = valueText;
+      parent.appendChild(val);
+
+      legendY += 36;
+    });
+
+    return legendY;
+  }
+
+  function drawPieChart(svg) {
+    const NS = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "pie-chart");
+    g.setAttribute("pointer-events", "none");
+
+    const slices = getRenderablePieSlices();
+    const unit = (pieState.unit || "").trim();
+
+    if (slices.length === 0) {
+      const empty = document.createElementNS(NS, "text");
+      empty.setAttribute("x", String(chartLayout.W / 2));
+      empty.setAttribute("y", String(chartLayout.H / 2));
+      empty.setAttribute("text-anchor", "middle");
+      empty.setAttribute("dominant-baseline", "middle");
+      empty.setAttribute("fill", "#6b7280");
+      empty.setAttribute("font-size", "15");
+      applyChartLabelFont(empty);
+      empty.textContent = "Přidej údaje s kladnou hodnotou";
+      g.appendChild(empty);
+      svg.appendChild(g);
+      return;
+    }
+
+    const pad = 16;
+    const legendWidth = Math.min(220, Math.max(130, chartLayout.W * 0.34));
+    const chartAreaW = Math.max(120, chartLayout.W - pad * 2 - legendWidth);
+    const chartAreaH = Math.max(120, chartLayout.H - pad * 2);
+    const radius = Math.max(40, Math.min(chartAreaW, chartAreaH) / 2 - 8);
+    const cx = pad + chartAreaW / 2;
+    const cy = pad + chartAreaH / 2;
+
+    drawPieSeries(g, slices, cx, cy, radius, unit, "");
+    drawPieLegend(g, slices, pad + chartAreaW + 10, pad + 4, unit, "");
+
+    svg.appendChild(g);
+  }
+
+  function syncBarAxisFromInputs(options) {
+    if (!barYName || !barYUnit || !barYStep || !barYDivisions) return;
+    const formatInputs = !options || options.formatInputs !== false;
+    barState.yName = (barYName.value || "").trim();
+    barState.yUnit = (barYUnit.value || "").trim();
+    barState.yStep = customAxisStepPositive(barYStep.value, barState.yStep);
+    barState.yDivisions = customAxisDivisionsPositive(
+      barYDivisions.value,
+      barState.yDivisions
+    );
+    if (formatInputs) {
+      barYStep.value = formatDecimalCs(barState.yStep);
+      barYDivisions.value = String(barState.yDivisions);
+    }
+  }
+
+  function drawBarChart(svg) {
+    const NS = "http://www.w3.org/2000/svg";
+    buildDefs(svg);
+
+    const entries = getRenderableBarEntries();
+    const yName = (barState.yName || "").trim();
+    const yUnit = (barState.yUnit || "").trim();
+    const yStep = barState.yStep > 0 ? barState.yStep : 1;
+    const yDivisions = Math.max(1, barState.yDivisions);
+    const maxValue = yDivisions * yStep;
+
+    let maxTickW = 0;
+    for (let i = 0; i <= yDivisions; i++) {
+      const lab = formatAxisTickValue(i * yStep, yUnit);
+      maxTickW = Math.max(maxTickW, measureTextWidth(lab, TICK_FONT_SIZE));
+    }
+    const ml = Math.max(yName ? 58 : 42, Math.ceil(maxTickW + (yName ? 28 : 16)));
+    const mr = 24;
+    const mt = barState.useTwoValues ? 36 : 28;
+    const mb = 54;
+    const W = chartLayout.W;
+    const H = chartLayout.H;
+    const pw = Math.max(120, W - ml - mr);
+    const ph = Math.max(100, H - mt - mb);
+    const baselineY = mt + ph;
+    const axisColor = "#1e6bb8";
+
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "bar-chart");
+    g.setAttribute("pointer-events", "none");
+
+    const grid = document.createElementNS(NS, "g");
+    grid.setAttribute("class", "grid");
+    for (let i = 0; i <= yDivisions; i++) {
+      const y = baselineY - (i / yDivisions) * ph;
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", String(ml));
+      line.setAttribute("x2", String(ml + pw));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("y2", String(y));
+      line.setAttribute("stroke", "var(--grid)");
+      line.setAttribute("stroke-width", "1");
+      line.setAttribute("stroke-dasharray", "3 5");
+      grid.appendChild(line);
+    }
+    g.appendChild(grid);
+
+    const ax = document.createElementNS(NS, "g");
+    const yAxis = document.createElementNS(NS, "line");
+    yAxis.setAttribute("x1", String(ml));
+    yAxis.setAttribute("y1", String(baselineY));
+    yAxis.setAttribute("x2", String(ml));
+    yAxis.setAttribute("y2", String(mt - 4));
+    yAxis.setAttribute("stroke", axisColor);
+    yAxis.setAttribute("stroke-width", "2");
+    yAxis.setAttribute("marker-end", "url(#arrowBlue)");
+    ax.appendChild(yAxis);
+
+    const xAxis = document.createElementNS(NS, "line");
+    xAxis.setAttribute("x1", String(ml));
+    xAxis.setAttribute("y1", String(baselineY));
+    xAxis.setAttribute("x2", String(ml + pw + 6));
+    xAxis.setAttribute("y2", String(baselineY));
+    xAxis.setAttribute("stroke", axisColor);
+    xAxis.setAttribute("stroke-width", "2");
+    xAxis.setAttribute("marker-end", "url(#arrowBlue)");
+    ax.appendChild(xAxis);
+
+    if (yName) {
+      const yLabelCy = (mt - 4 + baselineY) / 2;
+      const yLabelX = 16;
+      const yl = document.createElementNS(NS, "text");
+      yl.setAttribute("x", String(yLabelX));
+      yl.setAttribute("y", String(yLabelCy));
+      yl.setAttribute("text-anchor", "middle");
+      yl.setAttribute("dominant-baseline", "middle");
+      yl.setAttribute("fill", axisColor);
+      yl.setAttribute("font-size", "14");
+      applyChartLabelFont(yl);
+      yl.setAttribute("transform", "rotate(-90 " + yLabelX + " " + yLabelCy + ")");
+      yl.textContent = yName;
+      ax.appendChild(yl);
+    }
+
+    for (let i = 0; i <= yDivisions; i++) {
+      const y = baselineY - (i / yDivisions) * ph;
+      const tick = document.createElementNS(NS, "line");
+      tick.setAttribute("x1", String(ml - 6));
+      tick.setAttribute("x2", String(ml));
+      tick.setAttribute("y1", String(y));
+      tick.setAttribute("y2", String(y));
+      tick.setAttribute("stroke", axisColor);
+      ax.appendChild(tick);
+
+      const lab = document.createElementNS(NS, "text");
+      lab.setAttribute("x", String(ml - 10));
+      lab.setAttribute("y", String(y + 4));
+      lab.setAttribute("text-anchor", "end");
+      lab.setAttribute("font-size", "11");
+      lab.setAttribute("fill", "#444");
+      applyChartLabelFont(lab);
+      lab.textContent = formatAxisTickValue(i * yStep, yUnit);
+      ax.appendChild(lab);
+    }
+    g.appendChild(ax);
+
+    if (entries.length === 0) {
+      const empty = document.createElementNS(NS, "text");
+      empty.setAttribute("x", String(ml + pw / 2));
+      empty.setAttribute("y", String(mt + ph / 2));
+      empty.setAttribute("text-anchor", "middle");
+      empty.setAttribute("dominant-baseline", "middle");
+      empty.setAttribute("fill", "#6b7280");
+      empty.setAttribute("font-size", "15");
+      applyChartLabelFont(empty);
+      empty.textContent = "Přidej údaje s nezápornou hodnotou";
+      g.appendChild(empty);
+      svg.appendChild(g);
+      return;
+    }
+
+    const dual = barState.useTwoValues;
+    const series1Label = barSeriesLabel(1);
+    const series2Label = barSeriesLabel(2);
+    const n = entries.length;
+    const slotW = pw / n;
+    const barsPerGroup = dual ? 2 : 1;
+    const groupInnerGap = dual ? 4 : 0;
+    const barW = Math.min(
+      dual ? 44 : 78,
+      Math.max(12, (slotW * (dual ? 0.72 : 0.58) - groupInnerGap) / barsPerGroup)
+    );
+    const groupW = barW * barsPerGroup + groupInnerGap;
+
+    function drawOneBar(value, color, x) {
+      if (value == null) return;
+      const ratio = maxValue > 0 ? Math.min(1, value / maxValue) : 0;
+      const barH = Math.max(0, ratio * ph);
+      const y = baselineY - barH;
+      const cx = x + barW / 2;
+
+      const bar = document.createElementNS(NS, "rect");
+      bar.setAttribute("x", String(x));
+      bar.setAttribute("y", String(y));
+      bar.setAttribute("width", String(barW));
+      bar.setAttribute("height", String(Math.max(barH, value > 0 ? 1 : 0)));
+      bar.setAttribute("rx", "4");
+      bar.setAttribute("fill", color);
+      g.appendChild(bar);
+
+      if (barH > 18 || value === 0) {
+        const valueLab = document.createElementNS(NS, "text");
+        valueLab.setAttribute("x", String(cx));
+        valueLab.setAttribute("y", String(barH > 22 ? y + 14 : y - 6));
+        valueLab.setAttribute("text-anchor", "middle");
+        valueLab.setAttribute("font-size", dual ? "10" : "11");
+        valueLab.setAttribute("font-weight", "700");
+        valueLab.setAttribute("fill", barH > 22 ? "#ffffff" : "#171923");
+        applyChartLabelFont(valueLab);
+        valueLab.textContent =
+          formatDecimalCs(value) + (yUnit ? " " + yUnit : "");
+        g.appendChild(valueLab);
+      }
+    }
+
+    entries.forEach(function (entry, i) {
+      const groupX = ml + slotW * i + (slotW - groupW) / 2;
+      const catCx = ml + slotW * i + slotW / 2;
+      const shades = barValueColors(entry.color);
+
+      if (dual) {
+        drawOneBar(entry.value1, shades.primary, groupX);
+        drawOneBar(entry.value2, shades.secondary, groupX + barW + groupInnerGap);
+      } else {
+        drawOneBar(entry.value1, entry.color, groupX);
+      }
+
+      const cat = document.createElementNS(NS, "text");
+      cat.setAttribute("x", String(catCx));
+      cat.setAttribute("y", String(baselineY + 18));
+      cat.setAttribute("text-anchor", "middle");
+      cat.setAttribute("font-size", "12");
+      cat.setAttribute("font-weight", "650");
+      cat.setAttribute("fill", "#171923");
+      applyChartLabelFont(cat);
+      let catText = entry.label;
+      const maxCatW = Math.max(24, slotW - 6);
+      while (catText.length > 1 && measureTextWidth(catText, 12) > maxCatW) {
+        catText = catText.slice(0, -1);
+      }
+      if (catText !== entry.label && catText.length > 1) {
+        catText = catText.slice(0, -1) + "…";
+      }
+      cat.textContent = catText;
+      g.appendChild(cat);
+    });
+
+    if (dual) {
+      const legendShades = barValueColors(entries[0].color);
+      let legendX = ml;
+      const legendY = 14;
+      [
+        { color: legendShades.primary, label: series1Label || "Hodnota 1" },
+        { color: legendShades.secondary, label: series2Label || "Hodnota 2" },
+      ].forEach(function (item) {
+        const sw = document.createElementNS(NS, "rect");
+        sw.setAttribute("x", String(legendX));
+        sw.setAttribute("y", String(legendY - 9));
+        sw.setAttribute("width", "12");
+        sw.setAttribute("height", "12");
+        sw.setAttribute("rx", "3");
+        sw.setAttribute("fill", item.color);
+        g.appendChild(sw);
+
+        const lab = document.createElementNS(NS, "text");
+        lab.setAttribute("x", String(legendX + 18));
+        lab.setAttribute("y", String(legendY));
+        lab.setAttribute("fill", "#171923");
+        lab.setAttribute("font-size", "12");
+        lab.setAttribute("font-weight", "650");
+        applyChartLabelFont(lab);
+        lab.textContent = item.label;
+        g.appendChild(lab);
+
+        legendX += 18 + measureTextWidth(item.label, 12) + 18;
+      });
+    }
+
+    svg.appendChild(g);
   }
 
   function applyTableInputKeypadMode(input) {
@@ -2243,9 +3354,17 @@
         a.href = pngUrl;
         a.download =
           "graf-" +
-          sanitizeFilenamePart(customAxis.xName) +
-          "-" +
-          sanitizeFilenamePart(customAxis.yName) +
+          (isPieMode()
+            ? "kruhovy" +
+              (pieState.unit ? "-" + sanitizeFilenamePart(pieState.unit) : "")
+            : isBarMode()
+              ? "sloupcovy" +
+                (barState.yName
+                  ? "-" + sanitizeFilenamePart(barState.yName)
+                  : "")
+              : sanitizeFilenamePart(customAxis.xName) +
+                "-" +
+                sanitizeFilenamePart(customAxis.yName)) +
           ".png";
         document.body.appendChild(a);
         a.click();
@@ -2416,6 +3535,23 @@
     const skipTable = options && options.skipTable;
     computeChartLayout();
     chartEl.innerHTML = "";
+    plotBodyEl = null;
+    chartClickPreviewGroup = null;
+    pointCoordLabelGroup = null;
+
+    if (isPieMode()) {
+      drawPieChart(chartEl);
+      updateChartTypeUI();
+      return;
+    }
+
+    if (isBarMode()) {
+      syncBarAxisFromInputs({ formatInputs: false });
+      drawBarChart(chartEl);
+      updateChartTypeUI();
+      return;
+    }
+
     buildDefs(chartEl);
 
     plotBodyEl = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -2481,6 +3617,7 @@
 
     updateFitCurveButton();
     updateNegativeAxisCheckboxState();
+    updateChartTypeUI();
 
     if (tableInputMode && !skipTable && !isTableInputFocused()) {
       renderPointsTable();
@@ -2526,7 +3663,7 @@
   }
 
   function updateChartClickPreviewFromEvent(ev) {
-    if (tableInputMode || pointHold) {
+    if (isPieMode() || isBarMode() || tableInputMode || pointHold) {
       hideChartClickPreview();
       return;
     }
@@ -2572,6 +3709,7 @@
   }
 
   function handleChartPointerDown(ev) {
+    if (!isLineMode()) return;
     if (ev.button !== 0) return;
 
     const marker = markerFromEventTarget(ev.target);
@@ -2634,6 +3772,7 @@
   }
 
   chartEl.addEventListener("dblclick", function (ev) {
+    if (!isLineMode()) return;
     const marker = markerFromEventTarget(ev.target);
     if (!marker) return;
     const raw = marker.getAttribute("data-index");
@@ -2647,6 +3786,34 @@
 
   function resetGraph() {
     endPointHold();
+    if (isPieMode()) {
+      pieState.unit = "";
+      pieState.showPercentages = false;
+      if (pieUnitInput) pieUnitInput.value = "";
+      if (pieShowPercentages) pieShowPercentages.checked = false;
+      pieState.slices = [createPieSlice(), createPieSlice()];
+      renderPieSlicesList();
+      return;
+    }
+    if (isBarMode()) {
+      barState.yName = "";
+      barState.yUnit = "";
+      barState.yStep = 1;
+      barState.yDivisions = 8;
+      barState.useTwoValues = false;
+      barState.value1Label = "";
+      barState.value2Label = "";
+      if (barYName) barYName.value = "";
+      if (barYUnit) barYUnit.value = "";
+      if (barYStep) barYStep.value = "1";
+      if (barYDivisions) barYDivisions.value = "8";
+      if (barUseTwoValues) barUseTwoValues.checked = false;
+      if (barValue1LabelInput) barValue1LabelInput.value = "";
+      if (barValue2LabelInput) barValue2LabelInput.value = "";
+      barState.entries = [createBarEntry(), createBarEntry()];
+      renderBarEntriesList();
+      return;
+    }
     const g = activeGraph();
     g.points.length = 0;
     g.showFittedCurve = false;
@@ -2655,7 +3822,161 @@
   }
 
   btnSave.addEventListener("click", saveChartAsImage);
+  if (btnChartTypeLine) {
+    btnChartTypeLine.addEventListener("click", function () {
+      setChartType("line");
+    });
+  }
+  if (btnChartTypeBar) {
+    btnChartTypeBar.addEventListener("click", function () {
+      setChartType("bar");
+    });
+  }
+  if (btnChartTypePie) {
+    btnChartTypePie.addEventListener("click", function () {
+      setChartType("pie");
+    });
+  }
+  if (btnAddPieSlice) {
+    btnAddPieSlice.addEventListener("click", function () {
+      pieState.slices.push(createPieSlice());
+      renderPieSlicesList();
+      redrawChart();
+    });
+  }
+  if (btnAddBarEntry) {
+    btnAddBarEntry.addEventListener("click", function () {
+      barState.entries.push(createBarEntry());
+      renderBarEntriesList();
+      redrawChart();
+    });
+  }
+  if (pieUnitInput) {
+    pieUnitInput.addEventListener("input", function () {
+      pieState.unit = pieUnitInput.value;
+      redrawChart();
+    });
+    pieUnitInput.addEventListener("change", function () {
+      pieState.unit = pieUnitInput.value;
+      redrawChart();
+    });
+  }
+  if (pieShowPercentages) {
+    pieShowPercentages.addEventListener("change", function () {
+      pieState.showPercentages = pieShowPercentages.checked;
+      redrawChart();
+    });
+  }
+  if (barUseTwoValues) {
+    barUseTwoValues.addEventListener("change", function () {
+      barState.useTwoValues = barUseTwoValues.checked;
+      renderBarEntriesList();
+      redrawChart();
+    });
+  }
+  [barValue1LabelInput, barValue2LabelInput].forEach(function (input, idx) {
+    if (!input) return;
+    const key = idx === 0 ? "value1Label" : "value2Label";
+    input.addEventListener("input", function () {
+      barState[key] = input.value;
+      renderBarEntriesList();
+      redrawChart();
+    });
+    input.addEventListener("change", function () {
+      barState[key] = input.value;
+      renderBarEntriesList();
+      redrawChart();
+    });
+  });
+  [barYName, barYUnit].forEach(function (input) {
+    if (!input) return;
+    input.addEventListener("input", function () {
+      syncBarAxisFromInputs({ formatInputs: false });
+      redrawChart();
+    });
+    input.addEventListener("change", function () {
+      syncBarAxisFromInputs();
+      redrawChart();
+    });
+  });
+  [barYStep, barYDivisions].forEach(function (input) {
+    if (!input) return;
+    input.addEventListener("input", function () {
+      syncBarAxisFromInputs({ formatInputs: false });
+      redrawChart();
+    });
+    input.addEventListener("change", function () {
+      syncBarAxisFromInputs();
+      redrawChart();
+    });
+    input.addEventListener("blur", function () {
+      syncBarAxisFromInputs();
+    });
+  });
+  if (barYStep) {
+    const wrap = barYStep.closest(".custom-step-input");
+    if (wrap) {
+      const up = wrap.querySelector(".custom-step-up");
+      const down = wrap.querySelector(".custom-step-down");
+      if (up) {
+        up.addEventListener("click", function () {
+          const current = customAxisStepPositive(barYStep.value, barState.yStep);
+          const next = Math.max(
+            CUSTOM_STEP_MIN,
+            Number((current + CUSTOM_STEP_SPIN_DELTA).toFixed(4))
+          );
+          barState.yStep = next;
+          barYStep.value = formatDecimalCs(next);
+          redrawChart();
+        });
+      }
+      if (down) {
+        down.addEventListener("click", function () {
+          const current = customAxisStepPositive(barYStep.value, barState.yStep);
+          const next = Math.max(
+            CUSTOM_STEP_MIN,
+            Number((current - CUSTOM_STEP_SPIN_DELTA).toFixed(4))
+          );
+          barState.yStep = next;
+          barYStep.value = formatDecimalCs(next);
+          redrawChart();
+        });
+      }
+    }
+  }
+  if (barYDivisions) {
+    const wrap = barYDivisions.closest(".custom-step-input");
+    if (wrap) {
+      const up = wrap.querySelector(".custom-step-up");
+      const down = wrap.querySelector(".custom-step-down");
+      if (up) {
+        up.addEventListener("click", function () {
+          const current = customAxisDivisionsPositive(
+            barYDivisions.value,
+            barState.yDivisions
+          );
+          const next = Math.min(CUSTOM_DIV_MAX, Math.max(CUSTOM_DIV_MIN, current + 1));
+          barState.yDivisions = next;
+          barYDivisions.value = String(next);
+          redrawChart();
+        });
+      }
+      if (down) {
+        down.addEventListener("click", function () {
+          const current = customAxisDivisionsPositive(
+            barYDivisions.value,
+            barState.yDivisions
+          );
+          const next = Math.min(CUSTOM_DIV_MAX, Math.max(CUSTOM_DIV_MIN, current - 1));
+          barState.yDivisions = next;
+          barYDivisions.value = String(next);
+          redrawChart();
+        });
+      }
+    }
+  }
   btnFitCurve.addEventListener("click", function () {
+    if (!isLineMode()) return;
     const g = activeGraph();
     if (g.points.length < 2) return;
     g.showFittedCurve = !g.showFittedCurve;
@@ -2663,6 +3984,7 @@
   });
   if (btnFitModeCurve) {
     btnFitModeCurve.addEventListener("click", function () {
+      if (!isLineMode()) return;
       const g = activeGraph();
       if (!g.showFittedCurve || g.points.length < 2) return;
       if (g.fitMode === "curve") return;
@@ -2672,6 +3994,7 @@
   }
   if (btnFitModePolyline) {
     btnFitModePolyline.addEventListener("click", function () {
+      if (!isLineMode()) return;
       const g = activeGraph();
       if (!g.showFittedCurve || g.points.length < 2) return;
       if (g.fitMode === "polyline") return;
@@ -2680,6 +4003,7 @@
     });
   }
   btnTableInput.addEventListener("click", function () {
+    if (!isLineMode()) return;
     tableInputMode = !tableInputMode;
     updateTableModeUI();
     if (tableInputMode) {
@@ -2796,6 +4120,7 @@
   updateGraphSelectUI();
   updateTableGraphTheme();
   updateNegativeAxisCheckboxState();
+  updateChartTypeUI();
   syncCustomAxisFromInputs();
   redrawChart();
 })();
