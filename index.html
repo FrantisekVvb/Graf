@@ -164,6 +164,58 @@
       color: var(--muted);
     }
 
+    .collapsible-section > .section-body {
+      display: grid;
+      gap: 8px;
+    }
+
+    .collapsible-section.is-collapsed > .section-body {
+      display: none;
+    }
+
+    .section-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      margin: 0;
+      padding: 2px 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 650;
+      font-size: 0.8125rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .section-toggle:hover:not(:disabled),
+    .section-toggle:active:not(:disabled) {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      transform: none;
+      filter: none;
+    }
+
+    .section-toggle-chevron {
+      flex: 0 0 auto;
+      font-size: 0.7rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+
+    .collapsible-section.is-collapsed .section-toggle-chevron {
+      transform: rotate(-90deg);
+    }
+
     .actions-row {
       display: flex;
       flex-wrap: wrap;
@@ -854,21 +906,32 @@
       <div class="controls">
         <h1 class="panel-title">Graf</h1>
 
-        <div class="row" aria-label="Typ grafu">
-          <span class="row-label">Typ grafu</span>
-          <div class="chart-type-switch">
-            <button type="button" id="btnChartTypeLine" class="secondary fit-curve-active" aria-pressed="true">Bodový</button>
-            <button type="button" id="btnChartTypeBar" class="secondary" aria-pressed="false">Sloupcový</button>
-            <button type="button" id="btnChartTypePie" class="secondary" aria-pressed="false">Kruhový</button>
+        <div class="row collapsible-section is-collapsed" aria-label="Typ grafu">
+          <button type="button" class="section-toggle" aria-expanded="false">
+            <span>Typ grafu</span>
+            <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+          </button>
+          <div class="section-body">
+            <div class="chart-type-switch">
+              <button type="button" id="btnChartTypeLine" class="secondary fit-curve-active" aria-pressed="true">Bodový</button>
+              <button type="button" id="btnChartTypeBar" class="secondary" aria-pressed="false">Sloupcový</button>
+              <button type="button" id="btnChartTypePie" class="secondary" aria-pressed="false">Kruhový</button>
+            </div>
           </div>
         </div>
 
-        <div class="row">
-          <div class="actions-row" aria-label="Akce">
-            <button type="button" id="btnSave">Uložit</button>
-            <button type="button" id="btnFitCurve" class="secondary line-only-action" aria-pressed="false">Proložit</button>
-            <button type="button" id="btnTableInput" class="secondary line-only-action" aria-pressed="false">Tabulka</button>
-            <button type="button" id="btnReset" class="secondary">Reset</button>
+        <div class="row collapsible-section is-collapsed" aria-label="Možnosti">
+          <button type="button" class="section-toggle" aria-expanded="false">
+            <span>Možnosti</span>
+            <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+          </button>
+          <div class="section-body">
+            <div class="actions-row">
+              <button type="button" id="btnSave">Uložit</button>
+              <button type="button" id="btnFitCurve" class="secondary line-only-action" aria-pressed="false">Proložit</button>
+              <button type="button" id="btnTableInput" class="secondary line-only-action" aria-pressed="false">Tabulka</button>
+              <button type="button" id="btnReset" class="secondary">Reset</button>
+            </div>
           </div>
         </div>
 
@@ -880,197 +943,227 @@
             </div>
           </div>
 
-          <div class="row" aria-label="Výběr grafu">
-            <span class="row-label">Aktivní graf</span>
-            <div class="graph-select-list" id="graphSelectList">
-              <label class="graph-select graph-select--0">
-                <input type="checkbox" class="graph-select-input" data-graph-index="0" checked aria-label="Graf A" />
-                <span class="graph-select-swatch" aria-hidden="true"></span>
-                A
-              </label>
-              <label class="graph-select graph-select--1">
-                <input type="checkbox" class="graph-select-input" data-graph-index="1" aria-label="Graf B" />
-                <span class="graph-select-swatch" aria-hidden="true"></span>
-                B
-              </label>
-              <label class="graph-select graph-select--2">
-                <input type="checkbox" class="graph-select-input" data-graph-index="2" aria-label="Graf C" />
-                <span class="graph-select-swatch" aria-hidden="true"></span>
-                C
-              </label>
+          <div class="row collapsible-section" aria-label="Výběr grafu">
+            <button type="button" class="section-toggle" aria-expanded="true">
+              <span>Aktivní graf</span>
+              <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+            </button>
+            <div class="section-body">
+              <div class="graph-select-list" id="graphSelectList">
+                <label class="graph-select graph-select--0">
+                  <input type="checkbox" class="graph-select-input" data-graph-index="0" checked aria-label="Graf A" />
+                  <span class="graph-select-swatch" aria-hidden="true"></span>
+                  A
+                </label>
+                <label class="graph-select graph-select--1">
+                  <input type="checkbox" class="graph-select-input" data-graph-index="1" aria-label="Graf B" />
+                  <span class="graph-select-swatch" aria-hidden="true"></span>
+                  B
+                </label>
+                <label class="graph-select graph-select--2">
+                  <input type="checkbox" class="graph-select-input" data-graph-index="2" aria-label="Graf C" />
+                  <span class="graph-select-swatch" aria-hidden="true"></span>
+                  C
+                </label>
+              </div>
             </div>
           </div>
 
-          <div class="row" aria-label="Nastavení os">
-            <div class="custom-axis-settings">
-              <fieldset class="custom-axis-block">
-                <legend>Osa X</legend>
-                <div class="custom-axis-inline-row">
-                  <label class="custom-field">
-                    Název
-                    <input type="text" id="customXName" value="Čas" maxlength="40" />
+          <div class="row collapsible-section" aria-label="Nastavení os">
+            <button type="button" class="section-toggle" aria-expanded="true">
+              <span>Nastavení os</span>
+              <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+            </button>
+            <div class="section-body">
+              <div class="custom-axis-settings">
+                <fieldset class="custom-axis-block">
+                  <legend>Osa X</legend>
+                  <div class="custom-axis-inline-row">
+                    <label class="custom-field">
+                      Název
+                      <input type="text" id="customXName" value="Čas" maxlength="40" />
+                    </label>
+                    <label class="custom-field">
+                      Jednotka
+                      <input type="text" id="customXUnit" value="s" maxlength="16" />
+                    </label>
+                  </div>
+                  <div class="custom-axis-inline-row">
+                    <label class="custom-field">
+                      Velikost dílku
+                      <div class="custom-step-input">
+                        <input type="text" id="customXStep" value="1" inputmode="decimal" autocomplete="off" />
+                        <span class="custom-step-spin">
+                          <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose X">▲</button>
+                          <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose X">▼</button>
+                        </span>
+                      </div>
+                    </label>
+                    <label class="custom-field">
+                      Počet dílků
+                      <div class="custom-step-input">
+                        <input type="text" id="customXDivisions" value="12" inputmode="numeric" autocomplete="off" />
+                        <span class="custom-step-spin">
+                          <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose X">▲</button>
+                          <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose X">▼</button>
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                  <label class="custom-axis-check">
+                    <input type="checkbox" id="customXAllowNegative" />
+                    Zobrazit záporné hodnoty
                   </label>
-                  <label class="custom-field">
-                    Jednotka
-                    <input type="text" id="customXUnit" value="s" maxlength="16" />
+                </fieldset>
+                <fieldset class="custom-axis-block">
+                  <legend>Osa Y</legend>
+                  <div class="custom-axis-inline-row">
+                    <label class="custom-field">
+                      Název
+                      <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
+                    </label>
+                    <label class="custom-field">
+                      Jednotka
+                      <input type="text" id="customYUnit" value="" maxlength="16" placeholder="např. m, kg, °C" />
+                    </label>
+                  </div>
+                  <div class="custom-axis-inline-row">
+                    <label class="custom-field">
+                      Velikost dílku
+                      <div class="custom-step-input">
+                        <input type="text" id="customYStep" value="1" inputmode="decimal" autocomplete="off" />
+                        <span class="custom-step-spin">
+                          <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose Y">▲</button>
+                          <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose Y">▼</button>
+                        </span>
+                      </div>
+                    </label>
+                    <label class="custom-field">
+                      Počet dílků
+                      <div class="custom-step-input">
+                        <input type="text" id="customYDivisions" value="8" inputmode="numeric" autocomplete="off" />
+                        <span class="custom-step-spin">
+                          <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose Y">▲</button>
+                          <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose Y">▼</button>
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                  <label class="custom-axis-check">
+                    <input type="checkbox" id="customYAllowNegative" />
+                    Zobrazit záporné hodnoty
                   </label>
-                </div>
-                <div class="custom-axis-inline-row">
-                  <label class="custom-field">
-                    Velikost dílku
-                    <div class="custom-step-input">
-                      <input type="text" id="customXStep" value="1" inputmode="decimal" autocomplete="off" />
-                      <span class="custom-step-spin">
-                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose X">▲</button>
-                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose X">▼</button>
-                      </span>
-                    </div>
-                  </label>
-                  <label class="custom-field">
-                    Počet dílků
-                    <div class="custom-step-input">
-                      <input type="text" id="customXDivisions" value="12" inputmode="numeric" autocomplete="off" />
-                      <span class="custom-step-spin">
-                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose X">▲</button>
-                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose X">▼</button>
-                      </span>
-                    </div>
-                  </label>
-                </div>
-                <label class="custom-axis-check">
-                  <input type="checkbox" id="customXAllowNegative" />
-                  Zobrazit záporné hodnoty
-                </label>
-              </fieldset>
-              <fieldset class="custom-axis-block">
-                <legend>Osa Y</legend>
-                <div class="custom-axis-inline-row">
-                  <label class="custom-field">
-                    Název
-                    <input type="text" id="customYName" value="" maxlength="40" placeholder="např. Teplota" />
-                  </label>
-                  <label class="custom-field">
-                    Jednotka
-                    <input type="text" id="customYUnit" value="" maxlength="16" placeholder="např. m, kg, °C" />
-                  </label>
-                </div>
-                <div class="custom-axis-inline-row">
-                  <label class="custom-field">
-                    Velikost dílku
-                    <div class="custom-step-input">
-                      <input type="text" id="customYStep" value="1" inputmode="decimal" autocomplete="off" />
-                      <span class="custom-step-spin">
-                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku na ose Y">▲</button>
-                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku na ose Y">▼</button>
-                      </span>
-                    </div>
-                  </label>
-                  <label class="custom-field">
-                    Počet dílků
-                    <div class="custom-step-input">
-                      <input type="text" id="customYDivisions" value="8" inputmode="numeric" autocomplete="off" />
-                      <span class="custom-step-spin">
-                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků na ose Y">▲</button>
-                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků na ose Y">▼</button>
-                      </span>
-                    </div>
-                  </label>
-                </div>
-                <label class="custom-axis-check">
-                  <input type="checkbox" id="customYAllowNegative" />
-                  Zobrazit záporné hodnoty
-                </label>
-              </fieldset>
+                </fieldset>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="pie-chart-controls" id="pieChartControls" hidden>
-          <div class="row" aria-label="Jednotka kruhového grafu">
-            <label class="custom-field">
-              Jednotka
-              <input type="text" id="pieUnit" value="" maxlength="16" placeholder="např. ks, %, kg" />
-            </label>
-            <label class="custom-axis-check">
-              <input type="checkbox" id="pieShowPercentages" />
-              Zobrazit procenta
-            </label>
+          <div class="row collapsible-section" aria-label="Nastavení kruhového grafu">
+            <button type="button" class="section-toggle" aria-expanded="true">
+              <span>Nastavení</span>
+              <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+            </button>
+            <div class="section-body">
+              <label class="custom-field">
+                Jednotka
+                <input type="text" id="pieUnit" value="" maxlength="16" placeholder="např. ks, %, kg" />
+              </label>
+              <label class="custom-axis-check">
+                <input type="checkbox" id="pieShowPercentages" />
+                Zobrazit procenta
+              </label>
+            </div>
           </div>
 
-          <div class="row" aria-label="Údaje kruhového grafu">
-            <span class="row-label">Údaje</span>
-            <div class="pie-slices-list" id="pieSlicesList"></div>
-            <div class="actions-row">
-              <button type="button" id="btnAddPieSlice" class="secondary">Přidat údaj</button>
+          <div class="row collapsible-section" aria-label="Údaje kruhového grafu">
+            <button type="button" class="section-toggle" aria-expanded="true">
+              <span>Údaje</span>
+              <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+            </button>
+            <div class="section-body">
+              <div class="pie-slices-list" id="pieSlicesList"></div>
+              <div class="actions-row">
+                <button type="button" id="btnAddPieSlice" class="secondary">Přidat údaj</button>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="bar-chart-controls" id="barChartControls" hidden>
-          <div class="row" aria-label="Nastavení svislé osy">
-            <fieldset class="custom-axis-block">
-              <legend>Svislá osa</legend>
-              <div class="custom-axis-inline-row">
-                <label class="custom-field">
-                  Název
-                  <input type="text" id="barYName" value="" maxlength="40" placeholder="např. Počet" />
-                </label>
-                <label class="custom-field">
-                  Jednotka
-                  <input type="text" id="barYUnit" value="" maxlength="16" placeholder="např. ks, kg" />
-                </label>
+          <div class="row collapsible-section" aria-label="Nastavení svislé osy">
+            <button type="button" class="section-toggle" aria-expanded="true">
+              <span>Svislá osa</span>
+              <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+            </button>
+            <div class="section-body">
+              <div class="custom-axis-settings">
+                <fieldset class="custom-axis-block">
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Název
+                    <input type="text" id="barYName" value="" maxlength="40" placeholder="např. Počet" />
+                  </label>
+                  <label class="custom-field">
+                    Jednotka
+                    <input type="text" id="barYUnit" value="" maxlength="16" placeholder="např. ks, kg" />
+                  </label>
+                </div>
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Velikost dílku
+                    <div class="custom-step-input">
+                      <input type="text" id="barYStep" value="1" inputmode="decimal" autocomplete="off" />
+                      <span class="custom-step-spin">
+                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku svislé osy">▲</button>
+                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku svislé osy">▼</button>
+                      </span>
+                    </div>
+                  </label>
+                  <label class="custom-field">
+                    Počet dílků
+                    <div class="custom-step-input">
+                      <input type="text" id="barYDivisions" value="8" inputmode="numeric" autocomplete="off" />
+                      <span class="custom-step-spin">
+                        <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků svislé osy">▲</button>
+                        <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků svislé osy">▼</button>
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </fieldset>
               </div>
-              <div class="custom-axis-inline-row">
-                <label class="custom-field">
-                  Velikost dílku
-                  <div class="custom-step-input">
-                    <input type="text" id="barYStep" value="1" inputmode="decimal" autocomplete="off" />
-                    <span class="custom-step-spin">
-                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit velikost dílku svislé osy">▲</button>
-                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit velikost dílku svislé osy">▼</button>
-                    </span>
-                  </div>
-                </label>
-                <label class="custom-field">
-                  Počet dílků
-                  <div class="custom-step-input">
-                    <input type="text" id="barYDivisions" value="8" inputmode="numeric" autocomplete="off" />
-                    <span class="custom-step-spin">
-                      <button type="button" class="custom-step-btn custom-step-up" aria-label="Zvětšit počet dílků svislé osy">▲</button>
-                      <button type="button" class="custom-step-btn custom-step-down" aria-label="Zmenšit počet dílků svislé osy">▼</button>
-                    </span>
-                  </div>
-                </label>
-              </div>
-            </fieldset>
-          </div>
-
-          <div class="row" aria-label="Možnosti sloupcového grafu">
-            <label class="custom-axis-check">
-              <input type="checkbox" id="barUseTwoValues" />
-              Dvě hodnoty
-            </label>
-          </div>
-
-          <div class="row bar-value-labels-row" id="barValueLabelsRow" hidden aria-label="Popisky hodnot">
-            <span class="row-label">Popisky hodnot</span>
-            <div class="custom-axis-inline-row">
-              <label class="custom-field">
-                Popisek 1
-                <input type="text" id="barValue1Label" value="" maxlength="40" placeholder="např. Chlapci" />
-              </label>
-              <label class="custom-field">
-                Popisek 2
-                <input type="text" id="barValue2Label" value="" maxlength="40" placeholder="např. Dívky" />
-              </label>
             </div>
           </div>
 
-          <div class="row" aria-label="Údaje sloupcového grafu">
-            <span class="row-label">Údaje</span>
-            <div class="pie-slices-list" id="barEntriesList"></div>
-            <div class="actions-row">
-              <button type="button" id="btnAddBarEntry" class="secondary">Přidat údaj</button>
+          <div class="row collapsible-section" aria-label="Údaje sloupcového grafu">
+            <button type="button" class="section-toggle" aria-expanded="true">
+              <span>Údaje</span>
+              <span class="section-toggle-chevron" aria-hidden="true">▼</span>
+            </button>
+            <div class="section-body">
+              <label class="custom-axis-check">
+                <input type="checkbox" id="barUseTwoValues" />
+                Dvě hodnoty
+              </label>
+              <div class="row bar-value-labels-row" id="barValueLabelsRow" hidden aria-label="Popisky hodnot">
+                <span class="row-label">Popisky hodnot</span>
+                <div class="custom-axis-inline-row">
+                  <label class="custom-field">
+                    Popisek 1
+                    <input type="text" id="barValue1Label" value="" maxlength="40" placeholder="např. Chlapci" />
+                  </label>
+                  <label class="custom-field">
+                    Popisek 2
+                    <input type="text" id="barValue2Label" value="" maxlength="40" placeholder="např. Dívky" />
+                  </label>
+                </div>
+              </div>
+              <div class="pie-slices-list" id="barEntriesList"></div>
+              <div class="actions-row">
+                <button type="button" id="btnAddBarEntry" class="secondary">Přidat údaj</button>
+              </div>
             </div>
           </div>
         </div>
@@ -4122,6 +4215,16 @@
   updateNegativeAxisCheckboxState();
   updateChartTypeUI();
   syncCustomAxisFromInputs();
+
+  document.querySelectorAll(".section-toggle").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const section = btn.closest(".collapsible-section");
+      if (!section) return;
+      const collapsed = section.classList.toggle("is-collapsed");
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    });
+  });
+
   redrawChart();
 })();
   </script>
